@@ -34,7 +34,10 @@ class ZoneGraph:
             raise ValueError(f"Unknown zone: {connection.first}")
         if connection.second not in self._zones:
             raise ValueError(f"Unknown zone: {connection.second}")
-        key = tuple(sorted((connection.first, connection.second)))
+        key = (
+            min(connection.first, connection.second),
+            max(connection.first, connection.second),
+        )
         if key in self._connections:
             raise ValueError("Duplicate connection")
         self._connections[key] = connection
@@ -49,7 +52,7 @@ class ZoneGraph:
 
     def get_connection(self, first: str, second: str) -> Connection:
         """Return the edge joining two zones."""
-        key = tuple(sorted((first, second)))
+        key = (min(first, second), max(first, second))
         try:
             return self._connections[key]
         except KeyError as error:
