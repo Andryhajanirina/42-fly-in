@@ -1,5 +1,49 @@
 *This project has been created as part of the 42 curriculum by <your-42-login>.*
 
-# Call Me Maybe
+# Fly-in
 
-Initial repository commit. The project scaffold is being prepared on the `setup/project-structure` branch from the version 1.5 subject.
+## Description
+
+Fly-in is a Python application that routes a fleet of drones through a network of connected zones. Its goal is to deliver every drone from a unique start zone to a unique end zone in the fewest simulation turns while respecting zone occupancy, connection capacity, and movement constraints.
+
+The application is designed with object-oriented components: domain models, a graph representation, a map parser, pathfinding, a turn scheduler, a simulation engine, and a terminal visualizer.
+
+> **Status:** Initial architecture scaffold. The parser, routing, scheduling, and simulation algorithms are the next implementation stages.
+
+## Instructions
+
+Python 3.10+ and pip are required.
+
+```bash
+make install
+make run ARGS="path/to/map_file"
+make lint
+make lint-strict
+```
+
+Other Makefile targets: `make debug ARGS="path/to/map_file"` and `make clean`.
+
+## Algorithm and implementation strategy
+
+The graph will be implemented with Python dictionaries and sets; graph-logic libraries such as NetworkX and graphlib are forbidden. The planned pipeline parses and validates a map, builds the graph, searches candidate routes using zone costs and priority preferences, schedules simultaneous moves against zone/link capacities, then runs and displays the simulation.
+
+Correctness comes first: blocked zones cannot be entered; restricted-zone movements take two turns and cannot wait in transit; start/end occupancy is unlimited; ordinary zone and connection capacities must be respected. Optimization and performance benchmarks will be documented after implementation and testing.
+
+## Visual representation
+
+The planned terminal visualizer will use optional ANSI colors to display zones and movements. Presentation will remain separate from the required simulation movement log.
+
+## Example input and expected output
+
+A complete example map and its expected turn-by-turn output will be added after the parser and simulation engine are implemented. Each output line will represent one turn and list only movements, for example `D1-zone_name` or `D1-connection_name` while travelling toward a restricted zone.
+
+## Resources
+
+- Python documentation: https://docs.python.org/3/
+- Python unittest: https://docs.python.org/3/library/unittest.html
+- flake8: https://flake8.pycqa.org/
+- mypy: https://mypy.readthedocs.io/
+
+### Use of AI
+
+AI assistance is used to discuss the subject, plan the architecture, identify edge cases, and prepare technical explanations. Suggestions and generated code must be reviewed, tested, and understood by the project author. This section will be updated to describe the actual use of AI during implementation.
