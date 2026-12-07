@@ -12,16 +12,45 @@ The application is designed with object-oriented components: domain models, a gr
 
 ## Instructions
 
-Python 3.10+ and pip are required.
+Python 3.10+ and `venv` support are required.
+
+### Create the virtual environment and install dependencies
 
 ```bash
 make install
+```
+
+This creates the local `.venv/` directory and installs the development dependencies inside it. No global Python packages are installed.
+
+### Run the project
+
+```bash
 make run ARGS="path/to/map_file"
+```
+
+### Code quality checks
+
+```bash
 make lint
 make lint-strict
 ```
 
-Other Makefile targets: `make debug ARGS="path/to/map_file"` and `make clean`.
+### Debug and cleanup
+
+```bash
+make debug ARGS="path/to/map_file"
+make clean
+```
+
+All Makefile commands use the Python interpreter and tools from `.venv/`. You do not need to activate the environment manually.
+
+If you prefer to activate it in your shell:
+
+```bash
+source .venv/bin/activate
+```
+
+Then you can run Python commands directly. Use `deactivate` to leave the environment.
 
 ## Algorithm and implementation strategy
 
@@ -40,6 +69,7 @@ A complete example map and its expected turn-by-turn output will be added after 
 ## Resources
 
 - Python documentation: https://docs.python.org/3/
+- Python venv: https://docs.python.org/3/library/venv.html
 - Python unittest: https://docs.python.org/3/library/unittest.html
 - flake8: https://flake8.pycqa.org/
 - mypy: https://mypy.readthedocs.io/
