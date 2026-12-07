@@ -67,8 +67,10 @@ class MapParserTests(unittest.TestCase):
         self.assertEqual(
             graph.zones["fast"].zone_type, ZoneType.PRIORITY
         )
-        self.assertEqual(graph.get_connection("start", "slow").max_link_capacity, 3)
-        self.assertEqual(graph.get_connection("slow", "finish").max_link_capacity, 1)
+        start_slow = graph.get_connection("start", "slow")
+        self.assertEqual(start_slow.max_link_capacity, 3)
+        slow_finish = graph.get_connection("slow", "finish")
+        self.assertEqual(slow_finish.max_link_capacity, 1)
 
     def test_unknown_zone_type_is_rejected(self) -> None:
         """Unknown zone types should report the source line."""
