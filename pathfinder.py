@@ -17,6 +17,14 @@ class PathFinder:
 
     def find_route(self, start: str, end: str) -> list[str]:
         """Return the lowest-cost route, preferring priority zones on ties."""
+        return self.find_routes(start, end, max_routes=1)[0]
+
+    def find_routes(
+        self, start: str, end: str, max_routes: int = 8
+    ) -> list[list[str]]:
+        """Return up to max_routes shortest simple paths in stable order."""
+        if max_routes <= 0:
+            raise ValueError("max_routes must be a positive integer")
         if start not in self._graph.zones:
             raise ValueError(f"Unknown start zone: {start}")
         if end not in self._graph.zones:
@@ -29,43 +37,45 @@ class PathFinder:
         if end_zone.zone_type is ZoneType.BLOCKED:
             raise ValueError(f"End zone is blocked: {end}")
         if start == end:
-            return [start]
+            return [[start]]
 
-        # The score minimizes movement turns first, then maximizes the
-        # number of priority zones used. The path tuple makes ties stable.
-        initial_score = (0, 0, (start,))
-        best_scores: dict[str, tuple[int, int, tuple[str, ...]]] = {
-            start: initial_score
-        }
+        # Positive movement costs let uniform-cost search emit complete
+        # simple paths in increasing cost order without revisiting zones.
         queue: list[tuple[int, int, tuple[str, ...], str]] = [
             (0, 0, (start,), start)
         ]
+        routes: list[list[str]] = []
+        expansions = 0
+        max_expansions = 50000
 
-        while queue:
+        while queue and len(routes) < max_routes:
             cost, priority_score, path, current = heapq.heappop(queue)
-            score = (cost, priority_score, path)
-            if best_scores.get(current) != score:
-                continue
             if current == end:
-                return list(path)
+                routes.append(list(path))
+                continue
 
             for neighbor in self._graph.neighbors(current):
+                if neighbor in path:
+                    continue
                 zone = self._graph.zones[neighbor]
                 if zone.zone_type is ZoneType.BLOCKED:
                     continue
 
+                next_path = path + (neighbor,)
                 next_cost = cost + zone.movement_cost
                 next_priority = priority_score
                 if zone.zone_type is ZoneType.PRIORITY:
                     next_priority -= 1
-                next_path = path + (neighbor,)
-                next_score = (next_cost, next_priority, next_path)
-                previous_score = best_scores.get(neighbor)
-                if previous_score is None or next_score < previous_score:
-                    best_scores[neighbor] = next_score
-                    heapq.heappush(
-                        queue,
-                        (next_cost, next_priority, next_path, neighbor),
-                    )
+                heapq.heappush(
+                    queue,
+                    (next_cost, next_priority, next_path, neighbor),
+                )
+                expansions += 1
+                if expansions >= max_expansions:
+                    break
+            if expansions >= max_expansions:
+                break
 
-        raise ValueError(f"No route from '{start}' to '{end}'")
+        if not routes:
+            raise ValueError(f"No route from '{start}' to '{end}'")
+        return routes
