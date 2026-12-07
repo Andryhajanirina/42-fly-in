@@ -94,6 +94,38 @@ class TurnSchedulerTests(unittest.TestCase):
         self.assertEqual(set(movements), {"D1-end", "D2-middle"})
         self.assertEqual(self.graph.zones["middle"].occupants, {2})
 
+    def test_retries_arrival_after_same_turn_departure(self) -> None:
+        self.add_zone("start", is_start=True)
+        self.add_zone("middle", max_drones=1)
+        self.add_zone("end", is_end=True)
+        self.add_zone("side")
+        self.connect("start", "middle")
+        self.connect("middle", "end")
+        self.connect("side", "start")
+
+        leaving = Drone(1, "middle")
+        first_arrival = Drone(2, "start")
+        second_arrival = Drone(3, "start")
+        waiting = Drone(4, "side")
+        self.graph.zones["middle"].occupants.add(1)
+        self.graph.zones["start"].occupants.update({2, 3})
+        self.graph.zones["side"].occupants.add(4)
+
+        movements = self.scheduler.schedule_turn(
+            [leaving, first_arrival, second_arrival, waiting],
+            {
+                1: ["middle", "end"],
+                2: ["start", "middle", "end"],
+                3: ["start", "middle", "end"],
+                4: ["side", "start", "middle", "end"],
+            },
+        )
+
+        self.assertIn("D1-end", movements)
+        self.assertEqual(self.graph.zones["middle"].occupants, {2})
+        self.assertEqual(first_arrival.current_zone, "middle")
+        self.assertEqual(second_arrival.current_zone, "start")
+
     def test_restricted_zone_requires_two_turns(self) -> None:
         self.add_zone("start", is_start=True)
         self.add_zone("restricted", ZoneType.RESTRICTED)
