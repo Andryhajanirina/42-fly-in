@@ -70,6 +70,26 @@ class DroneSimulationTests(unittest.TestCase):
         )
         self.assertTrue(all(drone.delivered for drone in simulation.drones))
 
+    def test_distributes_drones_across_parallel_routes(self) -> None:
+        self.add_zone("start", is_start=True)
+        self.add_zone("left")
+        self.add_zone("right")
+        self.add_zone("end", is_end=True)
+        self.connect("start", "left")
+        self.connect("left", "end")
+        self.connect("start", "right")
+        self.connect("right", "end")
+
+        simulation = self.make_simulation(2)
+
+        self.assertEqual(
+            simulation.run(),
+            [
+                ["D1-left", "D2-right"],
+                ["D1-end", "D2-end"],
+            ],
+        )
+
     def test_restricted_zone_uses_two_turns(self) -> None:
         self.add_zone("start", is_start=True)
         self.add_zone("restricted", ZoneType.RESTRICTED)
