@@ -21,11 +21,15 @@ class TurnScheduler:
     ) -> list[str]:
         """Advance in-transit drones and schedule valid route movements."""
         movements: list[str] = []
-        self._complete_transits(drones, movements)
+        arrived = self._complete_transits(drones, movements)
 
         candidates: list[tuple[Drone, str]] = []
         for drone in sorted(drones, key=lambda item: item.drone_id):
-            if drone.delivered or drone.transit_connection is not None:
+            if (
+                drone.delivered
+                or drone.transit_connection is not None
+                or drone.drone_id in arrived
+            ):
                 continue
             route = routes.get(drone.drone_id)
             if route is None:
@@ -103,8 +107,9 @@ class TurnScheduler:
 
     def _complete_transits(
         self, drones: list[Drone], movements: list[str]
-    ) -> None:
-        """Complete restricted-zone crossings that began on the prior turn."""
+    ) -> set[int]:
+        """Complete restricted crossings and return drones that just arrived."""
+        arrived: set[int] = set()
         for drone in sorted(drones, key=lambda item: item.drone_id):
             if drone.transit_connection is None:
                 continue
@@ -126,5 +131,7 @@ class TurnScheduler:
             drone.transit_destination = None
             self._graph.zones[destination].occupants.add(drone.drone_id)
             movements.append(f"{drone.label}-{destination}")
+            arrived.add(drone.drone_id)
             if self._graph.zones[destination].is_end:
                 drone.delivered = True
+        return arrived
