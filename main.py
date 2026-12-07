@@ -1,4 +1,4 @@
-""""Command-line entry point for the Fly-in simulation."""
+"""Command-line entry point for the Fly-in simulation."""
 
 from __future__ import annotations
 
