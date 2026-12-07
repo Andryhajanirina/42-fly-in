@@ -69,7 +69,7 @@ class TurnSchedulerTests(unittest.TestCase):
         self.graph.zones["start"].occupants.add(2)
 
         movements = self.scheduler.schedule_turn(
-            [first, second], {1: ["target", "end"], 2: ["start", "target"]}
+            [first, second], {1: ["target"], 2: ["start", "target"]}
         )
 
         self.assertEqual(movements, [])
