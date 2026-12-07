@@ -31,14 +31,16 @@ class DroneSimulation:
         self._scheduler = scheduler
 
         try:
-            route = PathFinder(graph).find_route(start, end)
+            pathfinder = PathFinder(graph)
+            candidate_routes = pathfinder.find_routes(
+                start, end, max_routes=min(12, drone_count)
+            )
         except ValueError as error:
             raise SimulationError(str(error)) from error
 
-        self._routes = {
-            drone_id: list(route)
-            for drone_id in range(1, drone_count + 1)
-        }
+        self._routes = self._distribute_routes(
+            candidate_routes, drone_count
+        )
         self._drones = [
             Drone(
                 drone_id=number,
@@ -50,6 +52,62 @@ class DroneSimulation:
         self._graph.zones[start].occupants.update(
             drone.drone_id for drone in self._drones
         )
+
+    def _distribute_routes(
+        self, routes: list[list[str]], drone_count: int
+    ) -> dict[int, list[str]]:
+        """Assign routes while penalizing already-loaded zones and links."""
+        zone_load: dict[str, int] = {}
+        link_load: dict[tuple[str, str], int] = {}
+        assignments: dict[int, list[str]] = {}
+
+        for drone_id in range(1, drone_count + 1):
+            best_route = min(
+                routes,
+                key=lambda route: (
+                    self._route_cost(route)
+                    + self._route_congestion(
+                        route, zone_load, link_load
+                    ),
+                    self._route_cost(route),
+                    tuple(route),
+                ),
+            )
+            assignments[drone_id] = list(best_route)
+
+            for zone_name in best_route[1:-1]:
+                zone_load[zone_name] = zone_load.get(zone_name, 0) + 1
+            for first, second in zip(best_route, best_route[1:]):
+                key = (min(first, second), max(first, second))
+                link_load[key] = link_load.get(key, 0) + 1
+
+        return assignments
+
+    def _route_cost(self, route: list[str]) -> int:
+        """Calculate the movement cost of entering each route zone."""
+        return sum(
+            self._graph.zones[zone_name].movement_cost
+            for zone_name in route[1:]
+        )
+
+    def _route_congestion(
+        self,
+        route: list[str],
+        zone_load: dict[str, int],
+        link_load: dict[tuple[str, str], int],
+    ) -> float:
+        """Estimate contention from drones already assigned to this route."""
+        congestion = 0.0
+        for zone_name in route[1:-1]:
+            zone = self._graph.zones[zone_name]
+            congestion += zone_load.get(zone_name, 0) / zone.max_drones
+        for first, second in zip(route, route[1:]):
+            key = (min(first, second), max(first, second))
+            connection = self._graph.get_connection(first, second)
+            congestion += (
+                link_load.get(key, 0) / connection.max_link_capacity
+            )
+        return congestion
 
     @property
     def drones(self) -> list[Drone]:
