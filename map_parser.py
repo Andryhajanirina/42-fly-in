@@ -29,7 +29,8 @@ class MapParser:
         try:
             lines = file_path.read_text(encoding="utf-8").splitlines()
         except OSError as error:
-            raise MapParsingError(0, f"Cannot read map file: {error}") from error
+            message = f"Cannot read map file: {error}"
+            raise MapParsingError(0, message) from error
 
         graph = ZoneGraph()
         drone_count: int | None = None
@@ -64,7 +65,9 @@ class MapParser:
                         line_number, "Zone names must not contain dashes"
                     )
                 attributes = self._parse_attributes(
-                    raw_attributes, line_number, {"color", "zone", "max_drones"}
+                    raw_attributes,
+                    line_number,
+                    {"color", "zone", "max_drones"},
                 )
                 zone_type_value = attributes.get("zone", "normal")
                 try:
@@ -164,24 +167,23 @@ class MapParser:
         for match in _ATTRIBUTE_PATTERN.finditer(raw_attributes):
             separator = raw_attributes[position:match.start()]
             if separator.strip():
-                raise MapParsingError(
-                    line_number, f"Malformed attribute syntax: {separator.strip()}"
-                )
+                message = f"Malformed attribute syntax: {separator.strip()}"
+                raise MapParsingError(line_number, message)
             key, value = match.groups()
             if key not in allowed:
                 raise MapParsingError(
                     line_number, f"Unsupported attribute '{key}'"
                 )
             if key in attributes:
-                raise MapParsingError(line_number, f"Duplicate attribute '{key}'")
+                message = f"Duplicate attribute '{key}'"
+                raise MapParsingError(line_number, message)
             attributes[key] = value
             position = match.end()
 
         if raw_attributes[position:].strip():
-            raise MapParsingError(
-                line_number,
-                f"Malformed attribute syntax: {raw_attributes[position:].strip()}",
-            )
+            remainder = raw_attributes[position:].strip()
+            message = f"Malformed attribute syntax: {remainder}"
+            raise MapParsingError(line_number, message)
         return attributes
 
     def _positive_integer(
@@ -189,7 +191,6 @@ class MapParser:
     ) -> int:
         """Convert a capacity attribute to a positive integer."""
         if not value.isdigit() or int(value) <= 0:
-            raise MapParsingError(
-                line_number, f"{attribute} must be a positive integer"
-            )
+            message = f"{attribute} must be a positive integer"
+            raise MapParsingError(line_number, message)
         return int(value)
