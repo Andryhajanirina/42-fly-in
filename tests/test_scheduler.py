@@ -98,27 +98,38 @@ class TurnSchedulerTests(unittest.TestCase):
         self.add_zone("start", is_start=True)
         self.add_zone("middle", max_drones=1)
         self.add_zone("end", is_end=True)
-        self.add_zone("side")
+        for name in ("side1", "side2", "side3"):
+            self.add_zone(name)
+            self.connect(name, "start")
         self.connect("start", "middle")
         self.connect("middle", "end")
-        self.connect("side", "start")
 
         leaving = Drone(1, "middle")
         first_arrival = Drone(2, "start")
         second_arrival = Drone(3, "start")
-        waiting = Drone(4, "side")
+        waiting = [
+            Drone(4, "side1"),
+            Drone(5, "side2"),
+            Drone(6, "side3"),
+        ]
         self.graph.zones["middle"].occupants.add(1)
         self.graph.zones["start"].occupants.update({2, 3})
-        self.graph.zones["side"].occupants.add(4)
+        for drone in waiting:
+            self.graph.zones[drone.current_zone].occupants.add(
+                drone.drone_id
+            )
 
+        routes = {
+            1: ["middle", "end"],
+            2: ["start", "middle", "end"],
+            3: ["start", "middle", "end"],
+            4: ["side1", "start", "middle", "end"],
+            5: ["side2", "start", "middle", "end"],
+            6: ["side3", "start", "middle", "end"],
+        }
         movements = self.scheduler.schedule_turn(
-            [leaving, first_arrival, second_arrival, waiting],
-            {
-                1: ["middle", "end"],
-                2: ["start", "middle", "end"],
-                3: ["start", "middle", "end"],
-                4: ["side", "start", "middle", "end"],
-            },
+            [leaving, first_arrival, second_arrival, *waiting],
+            routes,
         )
 
         self.assertIn("D1-end", movements)
