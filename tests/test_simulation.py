@@ -114,7 +114,7 @@ class DroneSimulationTests(unittest.TestCase):
     def test_start_equal_to_end_delivers_without_turns(self) -> None:
         self.add_zone("start", is_start=True, is_end=True)
 
-        simulation = self.make_simulation(2)
+        simulation = self.make_simulation(2, start="start", end="start")
 
         self.assertEqual(simulation.run(), [])
         self.assertTrue(all(drone.delivered for drone in simulation.drones))
