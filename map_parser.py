@@ -11,14 +11,14 @@ from models import Connection, Zone, ZoneType
 
 
 _ZONE_PATTERN = re.compile(
-    r"^(start_hub|hub|end_hub):\\s+"
-    r"(\\S+)\\s+(-?\\d+)\\s+(-?\\d+)"
-    r"(?:\\s+\\[(.*)\\])?$"
+    r"^(start_hub|hub|end_hub):\s+"
+    r"(\S+)\s+(-?\d+)\s+(-?\d+)"
+    r"(?:\s+\[(.*)\])?$"
 )
 _CONNECTION_PATTERN = re.compile(
-    r"^connection:\\s+(\\S+)-(\\S+)(?:\\s+\\[(.*)\\])?$"
+    r"^connection:\s+(\S+)-(\S+)(?:\s+\[(.*)\])?$"
 )
-_ATTRIBUTE_PATTERN = re.compile(r"([a-z_]+)=([^\\s]+)")
+_ATTRIBUTE_PATTERN = re.compile(r"([a-z_]+)=([^\s]+)")
 
 
 class MapParser:
@@ -59,6 +59,10 @@ class MapParser:
                 declaration, name, x_value, y_value, raw_attributes = (
                     zone_match.groups()
                 )
+                if "-" in name:
+                    raise MapParsingError(
+                        line_number, "Zone names must not contain dashes"
+                    )
                 attributes = self._parse_attributes(
                     raw_attributes, line_number, {"color", "zone", "max_drones"}
                 )
