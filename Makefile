@@ -1,27 +1,33 @@
 PYTHON ?= python3
-PIP ?= $(PYTHON) -m pip
+VENV_DIR ?= .venv
+VENV_PYTHON := $(VENV_DIR)/bin/python
+VENV_PIP := $(VENV_PYTHON) -m pip
 ARGS ?=
 
-.PHONY: install run debug clean lint lint-strict
+.PHONY: venv install run debug clean lint lint-strict
 
-install:
-	$(PIP) install -r requirements.txt
+venv:
+	$(PYTHON) -m venv $(VENV_DIR)
+
+install: venv
+	$(VENV_PIP) install --upgrade pip
+	$(VENV_PIP) install -r requirements.txt
 
 run:
-	$(PYTHON) main.py $(ARGS)
+	$(VENV_PYTHON) main.py $(ARGS)
 
 debug:
-	$(PYTHON) -m pdb main.py $(ARGS)
+	$(VENV_PYTHON) -m pdb main.py $(ARGS)
+
+lint:
+	$(VENV_DIR)/bin/flake8 .
+	$(VENV_DIR)/bin/mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+
+lint-strict:
+	$(VENV_DIR)/bin/flake8 .
+	$(VENV_DIR)/bin/mypy . --strict
 
 clean:
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
 	find . -type f -name "*.py[co]" -delete
-	rm -rf .mypy_cache .pytest_cache .coverage
-
-lint:
-	flake8 .
-	mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
-
-lint-strict:
-	flake8 .
-	mypy . --strict
+	rm -rf $(VENV_DIR) .mypy_cache .pytest_cache .coverage
