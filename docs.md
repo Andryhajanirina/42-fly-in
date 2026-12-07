@@ -53,7 +53,7 @@ The `.venv/` directory is ignored by Git and must not be committed. To recreate 
 5. The simulation updates positions and transit states until all drones arrive.
 6. The visualizer displays optional colored feedback; the movement log follows the subject's exact format.
 
-The parser, pathfinding, scheduler, and simulation methods are currently scaffolds and will be implemented in later commits.
+The map parser, weighted pathfinder, and first conflict-aware scheduler are implemented. The simulation engine and command-line orchestration remain to be completed.
 
 ## Core rules to preserve
 
@@ -74,8 +74,8 @@ The parser, pathfinding, scheduler, and simulation methods are currently scaffol
 1. Finish the parser and line-specific validation errors.
 2. Implement graph traversal and weighted route search.
 3. Model reservations for zone and connection capacity.
-4. Implement multi-route allocation and conflict-free turn scheduling.
-5. Add waiting strategy and deadlock detection.
+4. Complete multi-route allocation and integrate the scheduler with the simulation engine.
+5. Add a waiting strategy and deadlock detection.
 6. Add colored terminal output and exact movement logging.
 7. Test edge cases and benchmark easy, medium, and hard maps.
 
