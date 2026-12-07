@@ -68,28 +68,43 @@ class TurnScheduler:
         }
         accepted: list[tuple[Drone, str, str, bool]] = []
 
-        for drone, destination in candidates:
-            source = drone.current_zone
-            connection = self._graph.get_connection(source, destination)
-            link_name = connection.name
-            if active_links.get(link_name, 0) >= connection.max_link_capacity:
-                continue
+        pending = list(candidates)
+        while pending:
+            deferred: list[tuple[Drone, str]] = []
+            progress = False
+            for drone, destination in pending:
+                source = drone.current_zone
+                connection = self._graph.get_connection(source, destination)
+                link_name = connection.name
+                if (
+                    active_links.get(link_name, 0)
+                    >= connection.max_link_capacity
+                ):
+                    deferred.append((drone, destination))
+                    continue
 
-            target = self._graph.zones[destination]
-            restricted = target.zone_type is ZoneType.RESTRICTED
-            reserved = self._reservations.get(destination, 0)
-            if (
-                not target.is_start
-                and not target.is_end
-                and projected[destination] + reserved >= target.max_drones
-            ):
-                continue
+                target = self._graph.zones[destination]
+                restricted = target.zone_type is ZoneType.RESTRICTED
+                reserved = self._reservations.get(destination, 0)
+                if (
+                    not target.is_start
+                    and not target.is_end
+                    and projected[destination] + reserved
+                    >= target.max_drones
+                ):
+                    deferred.append((drone, destination))
+                    continue
 
-            projected[source] -= 1
-            if not target.is_start and not target.is_end:
-                projected[destination] += 1
-            accepted.append((drone, destination, link_name, restricted))
-            active_links[link_name] = active_links.get(link_name, 0) + 1
+                projected[source] -= 1
+                if not target.is_start and not target.is_end:
+                    projected[destination] += 1
+                accepted.append((drone, destination, link_name, restricted))
+                active_links[link_name] = active_links.get(link_name, 0) + 1
+                progress = True
+
+            if not progress:
+                break
+            pending = deferred
 
         for drone, destination, link_name, restricted in accepted:
             source = drone.current_zone
