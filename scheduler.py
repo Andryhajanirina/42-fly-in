@@ -46,56 +46,40 @@ class TurnScheduler:
                     active_links.get(drone.transit_connection, 0) + 1
                 )
 
+        candidates.sort(
+            key=lambda item: (
+                -len(self._graph.zones[item[0].current_zone].occupants),
+                item[0].drone_id,
+            )
+        )
         projected = {
             name: len(zone.occupants)
             for name, zone in self._graph.zones.items()
         }
         accepted: list[tuple[Drone, str, str, bool]] = []
-        pending = list(candidates)
 
-        # Re-evaluate after rejected departures so incoming moves never rely
-        # on capacity freed by a drone that cannot actually leave.
-        changed = True
-        while changed:
-            changed = False
-            accepted.clear()
-            projected = {
-                name: len(zone.occupants)
-                for name, zone in self._graph.zones.items()
-            }
-            for drone, destination in pending:
-                source = drone.current_zone
-                connection = self._graph.get_connection(source, destination)
-                link_name = connection.name
-                if active_links.get(link_name, 0) >= connection.max_link_capacity:
-                    continue
+        for drone, destination in candidates:
+            source = drone.current_zone
+            connection = self._graph.get_connection(source, destination)
+            link_name = connection.name
+            if active_links.get(link_name, 0) >= connection.max_link_capacity:
+                continue
 
-                target = self._graph.zones[destination]
-                restricted = target.zone_type is ZoneType.RESTRICTED
-                reserved = self._reservations.get(destination, 0)
-                if (
-                    not target.is_start
-                    and not target.is_end
-                    and projected[destination] + reserved
-                    >= target.max_drones
-                ):
-                    continue
+            target = self._graph.zones[destination]
+            restricted = target.zone_type is ZoneType.RESTRICTED
+            reserved = self._reservations.get(destination, 0)
+            if (
+                not target.is_start
+                and not target.is_end
+                and projected[destination] + reserved >= target.max_drones
+            ):
+                continue
 
-                projected[source] -= 1
-                if not target.is_start and not target.is_end:
-                    projected[destination] += 1
-                accepted.append((drone, destination, link_name, restricted))
-                active_links[link_name] = active_links.get(link_name, 0) + 1
-
-            accepted_ids = {item[0].drone_id for item in accepted}
-            rejected = [
-                item for item in pending if item[0].drone_id not in accepted_ids
-            ]
-            if rejected and len(accepted) + len(rejected) != len(pending):
-                pending = [item for item in candidates if item not in accepted]
-                changed = True
-            else:
-                changed = False
+            projected[source] -= 1
+            if not target.is_start and not target.is_end:
+                projected[destination] += 1
+            accepted.append((drone, destination, link_name, restricted))
+            active_links[link_name] = active_links.get(link_name, 0) + 1
 
         for drone, destination, link_name, restricted in accepted:
             source = drone.current_zone
