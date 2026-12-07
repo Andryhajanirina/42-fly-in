@@ -50,8 +50,14 @@ class TurnScheduler:
                     active_links.get(drone.transit_connection, 0) + 1
                 )
 
+        incoming_pressure: dict[str, int] = {}
+        for _, destination in candidates:
+            incoming_pressure[destination] = (
+                incoming_pressure.get(destination, 0) + 1
+            )
         candidates.sort(
             key=lambda item: (
+                -incoming_pressure.get(item[0].current_zone, 0),
                 -len(self._graph.zones[item[0].current_zone].occupants),
                 item[0].drone_id,
             )
