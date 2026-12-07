@@ -7,7 +7,7 @@ ARGS ?=
 .PHONY: venv install run debug clean lint lint-strict
 
 venv:
-	$(PYTHON) -m venv $(VENV_DIR)
+	@if [ ! -x "$(VENV_PYTHON)" ]; then $(PYTHON) -m venv $(VENV_DIR); fi
 
 install: venv
 	$(VENV_PIP) install --upgrade pip
