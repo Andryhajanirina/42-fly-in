@@ -3,16 +3,144 @@
 from __future__ import annotations
 
 from graph import ZoneGraph
-from models import Drone
+from models import Drone, ZoneType
 
 
 class TurnScheduler:
     """Schedule simultaneous moves under zone and link capacity limits."""
 
     def __init__(self, graph: ZoneGraph) -> None:
-        """Store the graph used to validate movement."""
+        """Store the graph and initialize restricted-zone reservations."""
         self._graph = graph
+        self._reservations: dict[str, int] = {}
 
-    def schedule_turn(self, drones: list[Drone]) -> list[str]:
-        """Return the movement records for one simulation turn."""
-        raise NotImplementedError("Turn scheduler implementation is pending.")
+    def schedule_turn(
+        self,
+        drones: list[Drone],
+        routes: dict[int, list[str]],
+    ) -> list[str]:
+        """Advance in-transit drones and schedule valid route movements."""
+        movements: list[str] = []
+        self._complete_transits(drones, movements)
+
+        candidates: list[tuple[Drone, str]] = []
+        for drone in sorted(drones, key=lambda item: item.drone_id):
+            if drone.delivered or drone.transit_connection is not None:
+                continue
+            route = routes.get(drone.drone_id)
+            if route is None:
+                raise ValueError(f"Missing route for {drone.label}")
+            try:
+                position = route.index(drone.current_zone)
+            except ValueError as error:
+                raise ValueError(
+                    f"Current zone for {drone.label} is not on its route"
+                ) from error
+            if position + 1 < len(route):
+                candidates.append((drone, route[position + 1]))
+
+        active_links: dict[str, int] = {}
+        for drone in drones:
+            if drone.transit_connection is not None:
+                active_links[drone.transit_connection] = (
+                    active_links.get(drone.transit_connection, 0) + 1
+                )
+
+        projected = {
+            name: len(zone.occupants)
+            for name, zone in self._graph.zones.items()
+        }
+        accepted: list[tuple[Drone, str, str, bool]] = []
+        pending = list(candidates)
+
+        # Re-evaluate after rejected departures so incoming moves never rely
+        # on capacity freed by a drone that cannot actually leave.
+        changed = True
+        while changed:
+            changed = False
+            accepted.clear()
+            projected = {
+                name: len(zone.occupants)
+                for name, zone in self._graph.zones.items()
+            }
+            for drone, destination in pending:
+                source = drone.current_zone
+                connection = self._graph.get_connection(source, destination)
+                link_name = connection.name
+                if active_links.get(link_name, 0) >= connection.max_link_capacity:
+                    continue
+
+                target = self._graph.zones[destination]
+                restricted = target.zone_type is ZoneType.RESTRICTED
+                reserved = self._reservations.get(destination, 0)
+                if (
+                    not target.is_start
+                    and not target.is_end
+                    and projected[destination] + reserved
+                    >= target.max_drones
+                ):
+                    continue
+
+                projected[source] -= 1
+                if not target.is_start and not target.is_end:
+                    projected[destination] += 1
+                accepted.append((drone, destination, link_name, restricted))
+                active_links[link_name] = active_links.get(link_name, 0) + 1
+
+            accepted_ids = {item[0].drone_id for item in accepted}
+            rejected = [
+                item for item in pending if item[0].drone_id not in accepted_ids
+            ]
+            if rejected and len(accepted) + len(rejected) != len(pending):
+                pending = [item for item in candidates if item not in accepted]
+                changed = True
+            else:
+                changed = False
+
+        for drone, destination, link_name, restricted in accepted:
+            source = drone.current_zone
+            self._graph.zones[source].occupants.discard(drone.drone_id)
+            if restricted:
+                drone.transit_connection = link_name
+                drone.transit_destination = destination
+                drone.transit_remaining = 1
+                self._reservations[destination] = (
+                    self._reservations.get(destination, 0) + 1
+                )
+                movements.append(f"{drone.label}-{link_name}")
+            else:
+                drone.current_zone = destination
+                self._graph.zones[destination].occupants.add(drone.drone_id)
+                movements.append(f"{drone.label}-{destination}")
+                if self._graph.zones[destination].is_end:
+                    drone.delivered = True
+
+        return movements
+
+    def _complete_transits(
+        self, drones: list[Drone], movements: list[str]
+    ) -> None:
+        """Complete restricted-zone crossings that began on the prior turn."""
+        for drone in sorted(drones, key=lambda item: item.drone_id):
+            if drone.transit_connection is None:
+                continue
+            if drone.transit_remaining > 0:
+                drone.transit_remaining -= 1
+            if drone.transit_remaining != 0:
+                continue
+
+            destination = drone.transit_destination
+            if destination is None:
+                raise RuntimeError(
+                    f"{drone.label} has a transit connection without a destination"
+                )
+            self._reservations[destination] -= 1
+            if self._reservations[destination] == 0:
+                del self._reservations[destination]
+            drone.current_zone = destination
+            drone.transit_connection = None
+            drone.transit_destination = None
+            self._graph.zones[destination].occupants.add(drone.drone_id)
+            movements.append(f"{drone.label}-{destination}")
+            if self._graph.zones[destination].is_end:
+                drone.delivered = True
