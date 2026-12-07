@@ -15,9 +15,34 @@ Route all drones from one start zone to one end zone in as few discrete turns as
 - **simulation.py** — owns the fleet and advances the simulation turn by turn.
 - **visualizer.py** — renders optional terminal feedback separately from the required movement log.
 - **exceptions.py** — line-aware map parsing errors and simulation errors.
-- **Makefile** — install, run, debug, clean, lint, and lint-strict commands.
-- **requirements.txt** — development dependencies (flake8 and mypy).
+- **Makefile** — creates the virtual environment and provides install, run, debug, clean, lint, and lint-strict commands.
+- **requirements.txt** — development dependencies (flake8 and mypy), installed inside `.venv/`.
+- **.gitignore** — excludes the virtual environment, caches, and generated files.
 - **README.md** — English project overview and usage documentation.
+
+## Python virtual environment
+
+The project uses a local virtual environment named `.venv` so its development dependencies remain isolated from the system Python and other projects.
+
+From the repository root, run:
+
+```bash
+make install
+```
+
+This command:
+1. Creates `.venv/` with `python3 -m venv` if it does not already exist.
+2. Upgrades pip inside that environment.
+3. Installs the packages listed in `requirements.txt` into that environment.
+
+The other Makefile commands call `.venv/bin/python`, `.venv/bin/flake8`, and `.venv/bin/mypy` directly. Activating the environment manually is optional:
+
+```bash
+source .venv/bin/activate
+deactivate
+```
+
+The `.venv/` directory is ignored by Git and must not be committed. To recreate the environment from scratch, run `make clean` followed by `make install`.
 
 ## Planned execution flow
 
