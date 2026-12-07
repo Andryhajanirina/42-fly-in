@@ -1,4 +1,4 @@
-""""State and lifecycle of a complete drone simulation."""
+"""State and lifecycle of a complete drone simulation."""
 
 from __future__ import annotations
 
