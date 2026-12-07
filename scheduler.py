@@ -114,7 +114,7 @@ class TurnScheduler:
     def _complete_transits(
         self, drones: list[Drone], movements: list[str]
     ) -> set[int]:
-        """Complete restricted crossings and return drones that just arrived."""
+        """Complete restricted crossings and return newly arrived drones."""
         arrived: set[int] = set()
         for drone in sorted(drones, key=lambda item: item.drone_id):
             if drone.transit_connection is None:
@@ -127,7 +127,8 @@ class TurnScheduler:
             destination = drone.transit_destination
             if destination is None:
                 raise RuntimeError(
-                    f"{drone.label} has a transit connection without a destination"
+                    f"{drone.label} has a transit connection "
+                    "without a destination"
                 )
             self._reservations[destination] -= 1
             if self._reservations[destination] == 0:
