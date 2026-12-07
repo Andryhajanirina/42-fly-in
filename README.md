@@ -8,7 +8,7 @@ Fly-in is a Python application that routes a fleet of drones through a network o
 
 The application is designed with object-oriented components: domain models, a graph representation, a map parser, pathfinding, a turn scheduler, a simulation engine, and a terminal visualizer.
 
-> **Status:** Initial architecture scaffold. The parser, routing, scheduling, and simulation algorithms are the next implementation stages.
+> **Status:** The map parser, weighted pathfinder, capacity-aware scheduler, simulation engine, and command-line entry point are implemented. Multi-route optimization and challenge-map performance tuning remain in progress.
 
 ## Instructions
 
@@ -56,7 +56,7 @@ Then you can run Python commands directly. Use `deactivate` to leave the environ
 
 The graph will be implemented with Python dictionaries and sets; graph-logic libraries such as NetworkX and graphlib are forbidden. The planned pipeline parses and validates a map, builds the graph, searches candidate routes using zone costs and priority preferences, schedules simultaneous moves against zone/link capacities, then runs and displays the simulation.
 
-Correctness comes first: blocked zones cannot be entered; restricted-zone movements take two turns and cannot wait in transit; start/end occupancy is unlimited; ordinary zone and connection capacities must be respected. Optimization and performance benchmarks will be documented after implementation and testing.
+Correctness comes first: blocked zones cannot be entered; restricted-zone movements take two turns and cannot wait in transit; start/end occupancy is unlimited; ordinary zone and connection capacities must be respected. The current simulation assigns the same shortest route to every drone; route diversification and performance optimization remain future work.
 
 ## Visual representation
 
@@ -64,7 +64,7 @@ The planned terminal visualizer will use optional ANSI colors to display zones a
 
 ## Example input and expected output
 
-A complete example map and its expected turn-by-turn output will be added after the parser and simulation engine are implemented. Each output line will represent one turn and list only movements, for example `D1-zone_name` or `D1-connection_name` while travelling toward a restricted zone.
+Run a supplied map with `make run ARGS="maps/easy/01_linear_path.txt"`. Each output line represents one turn and lists only movements, for example `D1-zone_name` or `D1-connection_name` while travelling toward a restricted zone. Invalid maps and stalled simulations are reported on standard error.
 
 ## Resources
 
