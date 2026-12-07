@@ -37,6 +37,28 @@ class PathFinderTests(unittest.TestCase):
 
         self.assertEqual(route, ["start", "detour", "end"])
 
+    def test_finds_multiple_distinct_routes_in_cost_order(self) -> None:
+        self.add_zone("start")
+        self.add_zone("left")
+        self.add_zone("right")
+        self.add_zone("end")
+        self.connect("start", "left")
+        self.connect("left", "end")
+        self.connect("start", "right")
+        self.connect("right", "end")
+
+        routes = PathFinder(self.graph).find_routes(
+            "start", "end", max_routes=2
+        )
+
+        self.assertEqual(
+            routes,
+            [
+                ["start", "left", "end"],
+                ["start", "right", "end"],
+            ],
+        )
+
     def test_avoids_blocked_zone(self) -> None:
         self.add_zone("start")
         self.add_zone("blocked", ZoneType.BLOCKED)
