@@ -53,7 +53,7 @@ The `.venv/` directory is ignored by Git and must not be committed. To recreate 
 5. The simulation updates positions and transit states until all drones arrive.
 6. The visualizer displays optional colored feedback; the movement log follows the subject's exact format.
 
-The map parser, weighted pathfinder, and first conflict-aware scheduler are implemented. The simulation engine and command-line orchestration remain to be completed.
+The map parser, weighted pathfinder, capacity-aware scheduler, simulation engine, and command-line orchestration are implemented. The current simulation gives every drone the same shortest route; multi-route allocation and performance optimization remain open.
 
 ## Core rules to preserve
 
@@ -74,10 +74,10 @@ The map parser, weighted pathfinder, and first conflict-aware scheduler are impl
 1. Finish the parser and line-specific validation errors.
 2. Implement graph traversal and weighted route search.
 3. Model reservations for zone and connection capacity.
-4. Complete multi-route allocation and integrate the scheduler with the simulation engine.
-5. Add a waiting strategy and deadlock detection.
-6. Add colored terminal output and exact movement logging.
-7. Test edge cases and benchmark easy, medium, and hard maps.
+4. Improve route allocation so drones can use alternative paths when that reduces congestion.
+5. Refine waiting and scheduling strategies, then benchmark the supplied easy, medium, and hard maps.
+6. Add optional colored terminal feedback without changing the required movement log.
+7. Expand edge-case and end-to-end tests as the scheduling strategy evolves.
 
 Subject performance targets: easy maps under 10 turns, medium maps in 10–30 turns, and hard maps under 60 turns. The optional Challenger target is to beat 45 turns.
 
