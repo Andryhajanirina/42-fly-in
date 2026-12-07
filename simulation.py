@@ -1,4 +1,4 @@
-"""State and lifecycle of a complete drone simulation."""
+""""State and lifecycle of a complete drone simulation."""
 
 from __future__ import annotations
 
@@ -36,4 +36,6 @@ class DroneSimulation:
 
     def run(self) -> list[list[str]]:
         """Advance turns until all drones are delivered."""
-        raise NotImplementedError("Simulation engine implementation is pending.")
+        raise NotImplementedError(
+            "Simulation engine implementation is pending."
+        )
