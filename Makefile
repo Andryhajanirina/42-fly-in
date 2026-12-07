@@ -4,6 +4,9 @@ VENV_PYTHON := $(VENV_DIR)/bin/python
 VENV_PIP := $(VENV_PYTHON) -m pip
 ARGS ?=
 
+FLAKE8_EXCLUDE := .venv,venv,.git,__pycache__
+MYPY_EXCLUDE := (^|/)(\.venv|venv)/
+
 .PHONY: venv install run debug clean lint lint-strict
 
 venv:
@@ -20,12 +23,12 @@ debug:
 	$(VENV_PYTHON) -m pdb main.py $(ARGS)
 
 lint:
-	$(VENV_DIR)/bin/flake8 .
-	$(VENV_DIR)/bin/mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	$(VENV_DIR)/bin/flake8 --exclude=$(FLAKE8_EXCLUDE) .
+	$(VENV_DIR)/bin/mypy . --exclude '$(MYPY_EXCLUDE)' --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
-	$(VENV_DIR)/bin/flake8 .
-	$(VENV_DIR)/bin/mypy . --strict
+	$(VENV_DIR)/bin/flake8 --exclude=$(FLAKE8_EXCLUDE) .
+	$(VENV_DIR)/bin/mypy . --exclude '$(MYPY_EXCLUDE)' --strict
 
 clean:
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
