@@ -1,4 +1,4 @@
-"""Command-line entry point for the Fly-in simulation."""
+""""Command-line entry point for the Fly-in simulation."""
 
 from __future__ import annotations
 
@@ -22,7 +22,10 @@ class FlyInApplication:
     def run(self, arguments: list[str] | None = None) -> int:
         """Run the application and return its exit status."""
         self._parser.parse_args(arguments)
-        print("Fly-in scaffold created; simulation features are not implemented yet.")
+        print(
+            "Fly-in scaffold created; simulation features "
+            "are not implemented yet."
+        )
         return 0
 
 
