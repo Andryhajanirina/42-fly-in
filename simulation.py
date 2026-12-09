@@ -56,7 +56,7 @@ class DroneSimulation:
     def _distribute_routes(
         self, routes: list[list[str]], drone_count: int
     ) -> dict[int, list[str]]:
-        """Assign routes while penalizing already-loaded zones and links."""
+        """Assign routes by minimizing estimated resource queue delays."""
         zone_load: dict[str, int] = {}
         link_load: dict[tuple[str, str], int] = {}
         assignments: dict[int, list[str]] = {}
@@ -66,9 +66,7 @@ class DroneSimulation:
                 routes,
                 key=lambda route: (
                     self._route_cost(route)
-                    + self._route_congestion(
-                        route, zone_load, link_load
-                    ),
+                    + self._route_delay(route, zone_load, link_load),
                     self._route_cost(route),
                     tuple(route),
                 ),
@@ -90,24 +88,30 @@ class DroneSimulation:
             for zone_name in route[1:]
         )
 
-    def _route_congestion(
+    def _route_delay(
         self,
         route: list[str],
         zone_load: dict[str, int],
         link_load: dict[tuple[str, str], int],
-    ) -> float:
-        """Estimate contention from drones already assigned to this route."""
-        congestion = 0.0
+    ) -> int:
+        """Estimate the largest queue delay imposed by a route's resources."""
+        delay = 0
         for zone_name in route[1:-1]:
             zone = self._graph.zones[zone_name]
-            congestion += zone_load.get(zone_name, 0) / zone.max_drones
+            workload = zone_load.get(zone_name, 0)
+            zone_delay = (
+                workload * zone.movement_cost // zone.max_drones
+            )
+            delay = max(delay, zone_delay)
+
         for first, second in zip(route, route[1:]):
             key = (min(first, second), max(first, second))
             connection = self._graph.get_connection(first, second)
-            congestion += (
-                link_load.get(key, 0) / connection.max_link_capacity
-            )
-        return congestion
+            workload = link_load.get(key, 0)
+            link_delay = workload // connection.max_link_capacity
+            delay = max(delay, link_delay)
+
+        return delay
 
     @property
     def drones(self) -> list[Drone]:
