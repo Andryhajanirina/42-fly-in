@@ -7,7 +7,7 @@ ARGS ?=
 FLAKE8_EXCLUDE := .venv,venv,.git,__pycache__
 MYPY_EXCLUDE := (^|/)(\.venv|venv)/
 
-.PHONY: venv install run debug clean lint lint-strict
+.PHONY: venv install install-gui run debug clean lint lint-strict
 
 venv:
 	@if [ ! -x "$(VENV_PYTHON)" ]; then $(PYTHON) -m venv $(VENV_DIR); fi
@@ -15,6 +15,10 @@ venv:
 install: venv
 	$(VENV_PIP) install --upgrade pip
 	$(VENV_PIP) install -r requirements.txt
+
+install-gui: venv
+	$(VENV_PIP) install --upgrade pip
+	$(VENV_PIP) install -r requirements-gui.txt
 
 run:
 	$(VENV_PYTHON) main.py $(ARGS)
