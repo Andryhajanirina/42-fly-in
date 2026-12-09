@@ -21,6 +21,11 @@ class ZoneGraph:
         """Expose zones indexed by name."""
         return self._zones
 
+    @property
+    def connections(self) -> tuple[Connection, ...]:
+        """Expose the network links for presentation layers."""
+        return tuple(self._connections.values())
+
     def add_zone(self, zone: Zone) -> None:
         """Register a uniquely named zone."""
         if zone.name in self._zones:
