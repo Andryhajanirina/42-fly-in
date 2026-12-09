@@ -29,6 +29,7 @@ class DroneSimulation:
         self._start = start
         self._end = end
         self._scheduler = scheduler
+        self._turn_count = 0
 
         try:
             pathfinder = PathFinder(graph)
@@ -114,26 +115,50 @@ class DroneSimulation:
         return delay
 
     @property
+    def graph(self) -> ZoneGraph:
+        """Expose the network for presentation layers."""
+        return self._graph
+
+    @property
     def drones(self) -> list[Drone]:
         """Return the drones in this simulation."""
         return self._drones
 
+    @property
+    def turn_count(self) -> int:
+        """Return the number of completed simulation turns."""
+        return self._turn_count
+
+    @property
+    def is_complete(self) -> bool:
+        """Return whether every drone has reached the destination."""
+        return all(drone.delivered for drone in self._drones)
+
+    def step(self) -> list[str]:
+        """Advance the simulation by one turn and return its movements."""
+        if self.is_complete:
+            return []
+
+        movements = self._scheduler.schedule_turn(
+            self._drones, self._routes
+        )
+        if not movements:
+            waiting = [
+                drone.label
+                for drone in self._drones
+                if not drone.delivered
+            ]
+            labels = ", ".join(waiting)
+            raise SimulationError(
+                f"Simulation stalled; drones not delivered: {labels}"
+            )
+
+        self._turn_count += 1
+        return movements
+
     def run(self) -> list[list[str]]:
         """Advance turns until all drones are delivered or progress stops."""
         turns: list[list[str]] = []
-        while not all(drone.delivered for drone in self._drones):
-            movements = self._scheduler.schedule_turn(
-                self._drones, self._routes
-            )
-            if not movements:
-                waiting = [
-                    drone.label
-                    for drone in self._drones
-                    if not drone.delivered
-                ]
-                labels = ", ".join(waiting)
-                raise SimulationError(
-                    f"Simulation stalled; drones not delivered: {labels}"
-                )
-            turns.append(movements)
+        while not self.is_complete:
+            turns.append(self.step())
         return turns
