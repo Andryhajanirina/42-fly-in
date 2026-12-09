@@ -14,13 +14,14 @@ The implementation uses object-oriented domain models and a graph built directly
 - Model restricted-zone crossings as two-turn movements with reservations.
 - Detect stalled simulations and report invalid maps clearly.
 - Keep the command-line movement log limited to drones that move during each turn.
+- Offer an optional Pygame interface with animated drones and turn-by-turn controls.
 
 ## Requirements
 
 - Python 3.10 or newer
 - `venv` support
 
-The project uses a local `.venv/` environment. Development dependencies (flake8 and mypy) are installed there; no graph library is required.
+The project uses a local `.venv/` environment. Development dependencies (flake8 and mypy) are installed there; no graph library is required. Pygame is an optional dependency used only by the graphical interface.
 
 ## Installation
 
@@ -33,6 +34,20 @@ make install
 This creates `.venv/` when needed and installs the packages listed in `requirements.txt`.
 
 ## Run a map
+
+The terminal interface remains the default and does not require Pygame. To install the optional graphical dependency:
+
+```bash
+make install-gui
+```
+
+Launch the animated interface with:
+
+```bash
+make run ARGS="--gui maps/easy/01_linear_path.txt"
+```
+
+The GUI displays the network, zone types, capacities, drone positions, and the current turn. Use Play/Pause, Step, and Reset, or the keyboard shortcuts Space, N, and R. Press Escape to close the window.
 
 ```bash
 make run ARGS="maps/easy/01_linear_path.txt"
@@ -84,6 +99,7 @@ deactivate
 | `exceptions.py` | Map parsing and simulation exceptions |
 | `main.py` | Command-line entry point |
 | `visualizer.py` | Optional terminal formatting helpers |
+| `pygame_visualizer.py` | Optional animated graphical interface |
 | `tests/` | Unit and command-line integration tests |
 | `maps/` | Supplied challenge maps |
 
