@@ -2,121 +2,131 @@
 
 ## Objective
 
-Route all drones from one start zone to one end zone in as few discrete turns as possible. The implementation must respect zone occupancy, connection capacity, movement costs, and simultaneous movement rules.
+Deliver every drone from one start zone to one end zone in as few discrete simulation turns as possible. The implementation must respect zone occupancy, connection capacity, movement costs, and simultaneous movement rules.
 
-## File map
+## Repository structure
 
 - **main.py** — command-line entry point and application orchestration.
 - **models.py** — domain types: `ZoneType`, `Zone`, `Connection`, and `Drone`.
-- **graph.py** — `ZoneGraph`, a bidirectional adjacency-list graph built with dictionaries and sets. No graph library is used.
+- **graph.py** — `ZoneGraph`, a bidirectional adjacency-list graph built with dictionaries and sets.
 - **map_parser.py** — reads and validates map syntax, metadata, and connection declarations.
-- **pathfinder.py** — searches candidate paths, excluding blocked zones and accounting for movement costs and priority preference.
-- **scheduler.py** — selects simultaneous moves while checking zone and link capacity.
-- **simulation.py** — owns the fleet and advances the simulation turn by turn.
-- **visualizer.py** — renders optional terminal feedback separately from the required movement log.
+- **pathfinder.py** — enumerates bounded candidate simple paths, excluding blocked zones and accounting for movement costs and priority preference.
+- **simulation.py** — initializes the fleet and greedily distributes drones across candidate routes using estimated resource queue delays.
+- **scheduler.py** — schedules simultaneous moves while checking zone and link capacities and restricted-zone reservations.
 - **exceptions.py** — line-aware map parsing errors and simulation errors.
-- **Makefile** — creates the virtual environment and provides install, run, debug, clean, lint, and lint-strict commands.
-- **requirements.txt** — development dependencies (flake8 and mypy), installed inside `.venv/`.
-- **.gitignore** — excludes the virtual environment, caches, and generated files.
-- **README.md** — English project overview and usage documentation.
+- **visualizer.py** — optional formatting helpers; it does not alter simulation state.
+- **tests/** — unit tests and command-line integration tests.
+- **maps/** — supplied easy, medium, hard, and challenger maps.
 
-## Python virtual environment
+No graph-logic library is used.
 
-The project uses a local virtual environment named `.venv` so its development dependencies remain isolated from the system Python and other projects.
-
-From the repository root, run:
-
-```bash
-make install
-```
-
-This command:
-1. Creates `.venv/` with `python3 -m venv` if it does not already exist.
-2. Upgrades pip inside that environment.
-3. Installs the packages listed in `requirements.txt` into that environment.
-
-The other Makefile commands call `.venv/bin/python`, `.venv/bin/flake8`, and `.venv/bin/mypy` directly. Activating the environment manually is optional:
-
-```bash
-source .venv/bin/activate
-deactivate
-```
-
-The `.venv/` directory is ignored by Git and must not be committed. To recreate the environment from scratch, run `make clean` followed by `make install`.
-
-## Planned execution flow
+## Execution flow
 
 1. The CLI receives a map-file path.
 2. The parser validates the file and builds a graph.
-3. The pathfinder computes candidate routes.
-4. The scheduler assigns valid movements for each turn.
-5. The simulation updates positions and transit states until all drones arrive.
-6. The visualizer displays optional colored feedback; the movement log follows the subject's exact format.
+3. The pathfinder enumerates up to the requested number of candidate simple routes in movement-cost order.
+4. The simulation assigns a route to each drone. The score combines route movement cost with an estimate of the largest queue delay on intermediate zones and links.
+5. The scheduler advances restricted-zone transits, identifies candidate moves, and checks link capacity, zone occupancy, and reservations.
+6. The simulation repeats until every drone reaches the end zone or the scheduler cannot make progress.
+7. The CLI prints one line per turn, containing only movements made during that turn.
 
-The map parser, weighted pathfinder, capacity-aware scheduler, simulation engine, and command-line orchestration are implemented. The current simulation gives every drone the same shortest route; multi-route allocation and performance optimization remain open.
+## Core domain rules
 
-## Core rules to preserve
+### Zone types
 
-- Exactly one start and one end zone.
-- Zone names are unique and contain neither spaces nor dashes.
-- Connections are bidirectional, connect already-defined zones, and cannot be duplicated (including reversed endpoints).
-- Zone types are normal, blocked, restricted, and priority.
-- Blocked zones cannot be entered.
-- Entering a restricted zone costs two turns. A drone is in transit on the connection and must arrive on the following turn; it cannot wait in transit.
-- Normal and priority entries cost one turn; priority is a pathfinding preference.
-- Normal zones default to capacity one. `max_drones` changes this, except start and end zones have unlimited capacity.
-- Connections default to capacity one; `max_link_capacity` changes this.
-- Drones leaving a zone free capacity during the same turn.
-- Each output line represents one turn; drones that do not move are omitted.
+- **normal** — one turn to enter.
+- **priority** — one turn to enter; preferred by the pathfinder when route movement costs tie.
+- **restricted** — two turns to enter. The drone first moves into transit on the connection and arrives in the zone on the following turn. It cannot wait in transit.
+- **blocked** — cannot be entered.
 
-## Development plan
+### Capacity
 
-1. Finish the parser and line-specific validation errors.
-2. Implement graph traversal and weighted route search.
-3. Model reservations for zone and connection capacity.
-4. Improve route allocation so drones can use alternative paths when that reduces congestion.
-5. Refine waiting and scheduling strategies, then benchmark the supplied easy, medium, and hard maps.
-6. Add optional colored terminal feedback without changing the required movement log.
-7. Expand edge-case and end-to-end tests as the scheduling strategy evolves.
+- Normal zone capacity defaults to one. The `max_drones` attribute overrides this value.
+- Connection capacity defaults to one. The `max_link_capacity` attribute overrides this value.
+- Start and end zones have unlimited occupancy.
+- A drone leaving a zone frees capacity during the same turn.
+- A restricted-zone transit reserves a slot in its destination until arrival.
 
-Subject performance targets: easy maps under 10 turns, medium maps in 10–30 turns, and hard maps under 60 turns. The optional Challenger target is to beat 45 turns.
+### Map validation
 
-## Simulated peer-evaluation questions
+The parser validates positive drone counts and capacity attributes, unique zone names, one start and one end declaration, supported zone types and attributes, and connections between zones already declared. Connections are bidirectional and duplicate edges are rejected, including reversed duplicates.
 
-**1. Why not use NetworkX or graphlib?**  
-The subject explicitly forbids libraries that provide graph logic. The graph is represented directly with Python dictionaries and sets.
+## Route search and allocation
 
-**2. Why an adjacency list?**  
+`PathFinder.find_routes` returns up to `max_routes` distinct simple paths. It uses uniform-cost enumeration, so paths are emitted in movement-cost order; priority-zone presence breaks equal-cost ties. Blocked zones are excluded. Search is bounded by an expansion limit to avoid unbounded work on highly connected graphs.
+
+`DroneSimulation._distribute_routes` assigns routes greedily in drone-ID order. It estimates workload on intermediate zones and links and adds the largest estimated resource queue delay to route movement cost. This heuristic improves distribution across alternatives on the supplied challenge maps, but it is not an exact global optimizer.
+
+## Turn scheduling
+
+For each turn, the scheduler:
+1. Completes restricted-zone transits that have reached their arrival turn.
+2. Builds movement candidates for drones that are not delivered or in transit.
+3. Tracks active link usage and projected zone occupancy.
+4. Accepts movements while respecting link capacity, zone capacity, and restricted-zone reservations.
+5. Applies accepted movements and marks drones delivered when they reach the end zone.
+
+Departures reduce projected occupancy before accepted movements are applied, allowing a zone's capacity to be reused during the same turn. Deferred candidates are retried while accepted movements continue to free resources.
+
+If no movement can be made while drones remain undelivered, the simulation raises a `SimulationError` rather than looping forever.
+
+## Development environment and commands
+
+The project targets Python 3.10+ and uses a local `.venv/` environment.
+
+```bash
+make install
+make run ARGS="maps/easy/01_linear_path.txt"
+make -s run ARGS="maps/easy/01_linear_path.txt"
+python -m unittest discover -s tests -v
+make lint
+make lint-strict
+make clean
+```
+
+The development dependencies are flake8 and mypy. The Makefile invokes the local environment's tools directly, so manual activation is optional.
+
+## Current supplied-map benchmark
+
+Measured turn counts from the current implementation:
+
+| Category | Map | Turns |
+|---|---|---:|
+| Easy | `01_linear_path` | 4 |
+| Easy | `02_simple_fork` | 4 |
+| Easy | `03_basic_capacity` | 4 |
+| Medium | `01_dead_end_trap` | 8 |
+| Medium | `02_circular_loop` | 15 |
+| Medium | `03_priority_puzzle` | 7 |
+| Hard | `01_maze_nightmare` | 13 |
+| Hard | `02_capacity_hell` | 16 |
+| Hard | `03_ultimate_challenge` | 26 |
+| Challenger | `01_the_impossible_dream` | 43 |
+
+These figures are benchmark observations, not guaranteed upper bounds.
+
+## Design and peer-review notes
+
+**Why use an adjacency list?**  
 It stores only existing edges and provides direct access to a zone's neighbors, which is suitable for sparse maps.
 
-**3. What is the difference between blocked and restricted zones?**  
-A blocked zone cannot be entered. Entering a restricted zone is allowed but takes two turns.
+**Why not use NetworkX or graphlib?**  
+The subject forbids graph-logic libraries. The graph is implemented directly with dictionaries and sets.
 
-**4. What does `max_drones` control?**  
-The maximum number of drones that can occupy an ordinary zone simultaneously. Start and end zones are exempt.
+**Why distinguish blocked and restricted zones?**  
+Blocked zones are inaccessible. Restricted zones are accessible but require a two-turn crossing.
 
-**5. What does `max_link_capacity` control?**  
-The maximum number of drones that may traverse a connection simultaneously.
+**What do the capacity attributes control?**  
+`max_drones` limits ordinary zone occupancy; `max_link_capacity` limits simultaneous use of a connection. Start and end occupancy is unlimited.
 
-**6. Can a drone wait while in transit to a restricted zone?**  
-No. It must reach its destination after the required two-turn movement and cannot wait on the connection.
+**Can a drone wait in transit?**  
+No. Restricted-zone transit completes on the following turn.
 
-**7. How do simultaneous departures affect capacity?**  
-Drones leaving a zone free capacity during that same turn. Incoming moves are checked against the resulting occupancy.
+**How are same-turn departures handled?**  
+The scheduler updates projected occupancy as moves are accepted, so departures can free slots for arrivals during that turn.
 
-**8. What does priority mean?**  
-A priority zone still costs one turn to enter, like a normal zone, but should be preferred during pathfinding.
+**Does route allocation guarantee the globally fastest schedule?**  
+No. Candidate enumeration and route allocation use bounded search and a greedy heuristic. The scheduler enforces movement constraints, while the heuristic aims to reduce congestion.
 
-**9. Why separate the visualizer from the simulator?**  
-The simulator should decide and record valid movements. The visualizer should only present that state and must not alter simulation logic.
-
-**10. What should happen on invalid input?**  
-Parsing must stop and report the line number and cause clearly.
-
-**11. Why detect deadlocks?**  
-To prevent an endless simulation when no valid movement can make progress.
-
-**12. How will performance be evaluated?**  
-By the total number of turns needed to deliver every drone, with code quality and secondary metrics considered when turn counts tie.
-
-These answers describe the subject and the intended architecture. Revise them if implementation choices evolve.
+**How are deadlocks handled?**  
+The simulation detects a turn with no movements while drones remain undelivered and raises a clear error.
