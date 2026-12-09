@@ -1,0 +1,366 @@
+"""Optional Pygame interface for animated drone simulations."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from models import Drone, Zone, ZoneType
+from simulation import DroneSimulation
+
+
+class PygameVisualizer:
+    """Display a simulation map and animate its drones turn by turn."""
+
+    def __init__(self, width: int = 1180, height: int = 760) -> None:
+        """Configure the application window dimensions."""
+        self._width = width
+        self._height = height
+        self._panel_width = 290
+        self._step_interval = 0.7
+
+    def run(
+        self, simulation_factory: Callable[[], DroneSimulation]
+    ) -> None:
+        """Open the graphical interface and run its event loop."""
+        try:
+            import pygame
+        except ImportError as error:
+            raise RuntimeError(
+                "Pygame is not installed. Run 'make install-gui' first."
+            ) from error
+
+        pygame.init()
+        screen = pygame.display.set_mode((self._width, self._height))
+        pygame.display.set_caption("Fly-in | Drone network simulation")
+        clock = pygame.time.Clock()
+        title_font = pygame.font.Font(None, 34)
+        font = pygame.font.Font(None, 25)
+        small_font = pygame.font.Font(None, 20)
+        simulation = simulation_factory()
+        playing = False
+        last_step = 0.0
+        message = "Ready to simulate"
+
+        map_rect = pygame.Rect(
+            0, 0, self._width - self._panel_width, self._height
+        )
+        panel_rect = pygame.Rect(
+            self._width - self._panel_width,
+            0,
+            self._panel_width,
+            self._height,
+        )
+
+        play_button = pygame.Rect(panel_rect.x + 24, 250, 108, 42)
+        step_button = pygame.Rect(panel_rect.x + 150, 250, 108, 42)
+        reset_button = pygame.Rect(panel_rect.x + 24, 305, 234, 42)
+
+        running = True
+        while running:
+            elapsed = clock.tick(60) / 1000.0
+            now = pygame.time.get_ticks() / 1000.0
+
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        running = False
+                    elif event.key == pygame.K_SPACE:
+                        playing = not playing and not simulation.is_complete
+                    elif event.key == pygame.K_n:
+                        if not simulation.is_complete:
+                            simulation.step()
+                            message = "Advanced one turn"
+                    elif event.key == pygame.K_r:
+                        simulation = simulation_factory()
+                        playing = False
+                        message = "Simulation reset"
+                elif event.type == pygame.MOUSEBUTTONDOWN:
+                    if event.button == 1:
+                        if play_button.collidepoint(event.pos):
+                            playing = (
+                                not playing and not simulation.is_complete
+                            )
+                        elif step_button.collidepoint(event.pos):
+                            if not simulation.is_complete:
+                                simulation.step()
+                                message = "Advanced one turn"
+                        elif reset_button.collidepoint(event.pos):
+                            simulation = simulation_factory()
+                            playing = False
+                            message = "Simulation reset"
+
+            if (
+                playing
+                and not simulation.is_complete
+                and now - last_step >= self._step_interval
+            ):
+                simulation.step()
+                last_step = now
+                message = "All drones delivered" if (
+                    simulation.is_complete
+                ) else "Simulation running"
+            if simulation.is_complete:
+                playing = False
+                if simulation.turn_count == 0:
+                    message = "All drones delivered"
+
+            screen.fill((242, 245, 249))
+            self._draw_map(
+                pygame, screen, simulation, map_rect, font, small_font
+            )
+            pygame.draw.rect(screen, (25, 35, 52), panel_rect)
+            self._draw_panel(
+                pygame,
+                screen,
+                simulation,
+                title_font,
+                font,
+                small_font,
+                play_button,
+                step_button,
+                reset_button,
+                playing,
+                message,
+            )
+            pygame.display.flip()
+
+        pygame.quit()
+
+    def _draw_map(
+        self,
+        pygame: object,
+        screen: object,
+        simulation: DroneSimulation,
+        area: object,
+        font: object,
+        small_font: object,
+    ) -> None:
+        """Draw connections, zones, and drone positions."""
+        draw = pygame.draw
+        positions = self._positions(simulation, area)
+        for connection in simulation.graph.connections:
+            first = positions[connection.first]
+            second = positions[connection.second]
+            draw.line(screen, (154, 166, 181), first, second, 5)
+            midpoint = (
+                (first[0] + second[0]) // 2,
+                (first[1] + second[1]) // 2,
+            )
+            capacity = small_font.render(
+                str(connection.max_link_capacity), True, (76, 88, 104)
+            )
+            screen.blit(capacity, (midpoint[0] + 5, midpoint[1] + 5))
+
+        for zone in simulation.graph.zones.values():
+            position = positions[zone.name]
+            color = self._zone_color(pygame, zone)
+            draw.circle(screen, (255, 255, 255), position, 29)
+            draw.circle(screen, color, position, 25)
+            draw.circle(screen, (42, 53, 70), position, 25, 2)
+            label = font.render(zone.name, True, (35, 45, 60))
+            screen.blit(
+                label,
+                (position[0] - label.get_width() // 2, position[1] + 34),
+            )
+            if zone.max_drones < 999 and not zone.is_start and not zone.is_end:
+                capacity = small_font.render(
+                    f"cap. {zone.max_drones}", True, (70, 80, 95)
+                )
+                screen.blit(
+                    capacity,
+                    (
+                        position[0] - capacity.get_width() // 2,
+                        position[1] - 43,
+                    ),
+                )
+
+        for drone in simulation.drones:
+            position = self._drone_position(drone, simulation, positions)
+            draw.circle(screen, (255, 255, 255), position, 13)
+            draw.circle(screen, (24, 105, 190), position, 10)
+            label = small_font.render(str(drone.drone_id), True, (255, 255, 255))
+            screen.blit(
+                label,
+                (
+                    position[0] - label.get_width() // 2,
+                    position[1] - label.get_height() // 2,
+                ),
+            )
+
+    def _positions(
+        self, simulation: DroneSimulation, area: object
+    ) -> dict[str, tuple[int, int]]:
+        """Scale map coordinates into the available drawing area."""
+        zones = simulation.graph.zones
+        xs = [zone.x for zone in zones.values()]
+        ys = [zone.y for zone in zones.values()]
+        min_x, max_x = min(xs), max(xs)
+        min_y, max_y = min(ys), max(ys)
+        padding = 90
+        usable_width = max(1, area.width - 2 * padding)
+        usable_height = max(1, area.height - 2 * padding)
+        span_x = max(1, max_x - min_x)
+        span_y = max(1, max_y - min_y)
+        scale = min(usable_width / span_x, usable_height / span_y)
+        offset_x = (area.width - (max_x - min_x) * scale) / 2
+        offset_y = (area.height - (max_y - min_y) * scale) / 2
+        return {
+            name: (
+                int(offset_x + (zone.x - min_x) * scale),
+                int(offset_y + (zone.y - min_y) * scale),
+            )
+            for name, zone in zones.items()
+        }
+
+    def _drone_position(
+        self,
+        drone: Drone,
+        simulation: DroneSimulation,
+        positions: dict[str, tuple[int, int]],
+    ) -> tuple[int, int]:
+        """Place a drone on its zone or midway through a restricted link."""
+        if drone.transit_connection is None:
+            return positions[drone.current_zone]
+        for connection in simulation.graph.connections:
+            if connection.name == drone.transit_connection:
+                first = positions[connection.first]
+                second = positions[connection.second]
+                return (
+                    (first[0] + second[0]) // 2,
+                    (first[1] + second[1]) // 2,
+                )
+        return positions[drone.current_zone]
+
+    def _zone_color(self, pygame: object, zone: Zone) -> tuple[int, int, int]:
+        """Resolve a map color or use a semantic zone-type color."""
+        defaults = {
+            ZoneType.NORMAL: (117, 177, 219),
+            ZoneType.BLOCKED: (82, 88, 98),
+            ZoneType.RESTRICTED: (239, 173, 71),
+            ZoneType.PRIORITY: (92, 178, 125),
+        }
+        if zone.color is None:
+            return defaults[zone.zone_type]
+        try:
+            color = pygame.Color(zone.color)
+            return color.r, color.g, color.b
+        except ValueError:
+            return defaults[zone.zone_type]
+
+    def _draw_panel(
+        self,
+        pygame: object,
+        screen: object,
+        simulation: DroneSimulation,
+        title_font: object,
+        font: object,
+        small_font: object,
+        play_button: object,
+        step_button: object,
+        reset_button: object,
+        playing: bool,
+        message: str,
+    ) -> None:
+        """Draw simulation status, controls, and keyboard shortcuts."""
+        panel_x = self._width - self._panel_width
+        title = title_font.render("FLY-IN", True, (255, 255, 255))
+        screen.blit(title, (panel_x + 24, 35))
+        subtitle = small_font.render(
+            "DRONE NETWORK SIMULATOR", True, (170, 187, 207)
+        )
+        screen.blit(subtitle, (panel_x + 25, 70))
+
+        self._panel_text(
+            screen, font, "Simulation", panel_x + 24, 125, (255, 255, 255)
+        )
+        self._panel_text(
+            screen,
+            title_font,
+            f"Turn {simulation.turn_count}",
+            panel_x + 24,
+            157,
+            (255, 207, 92),
+        )
+        delivered = sum(drone.delivered for drone in simulation.drones)
+        self._panel_text(
+            screen,
+            font,
+            f"Drones delivered: {delivered}/{len(simulation.drones)}",
+            panel_x + 24,
+            205,
+            (225, 233, 243),
+        )
+
+        self._button(
+            pygame, screen, play_button,
+            "Pause" if playing else "Play", (49, 132, 105)
+        )
+        self._button(pygame, screen, step_button, "Step", (57, 105, 160))
+        self._button(pygame, screen, reset_button, "Reset simulation", (91, 101, 119))
+
+        status_color = (112, 211, 157) if simulation.is_complete else (190, 204, 222)
+        self._panel_text(
+            screen, font, "Status", panel_x + 24, 385, (255, 255, 255)
+        )
+        self._panel_text(
+            screen, small_font, message, panel_x + 24, 415, status_color
+        )
+        self._panel_text(
+            screen, font, "Legend", panel_x + 24, 475, (255, 255, 255)
+        )
+        legend = [
+            ((117, 177, 219), "Normal zone"),
+            ((82, 88, 98), "Blocked zone"),
+            ((239, 173, 71), "Restricted zone"),
+            ((92, 178, 125), "Priority zone"),
+            ((24, 105, 190), "Drone"),
+        ]
+        for index, (color, label) in enumerate(legend):
+            y = 510 + index * 32
+            pygame.draw.circle(screen, color, (panel_x + 35, y + 7), 8)
+            self._panel_text(
+                screen, small_font, label, panel_x + 55, y, (218, 227, 238)
+            )
+
+        self._panel_text(
+            screen, small_font, "SPACE: play/pause   N: step", panel_x + 24,
+            self._height - 70, (170, 187, 207)
+        )
+        self._panel_text(
+            screen, small_font, "R: reset   ESC: quit", panel_x + 24,
+            self._height - 42, (170, 187, 207)
+        )
+
+    def _button(
+        self,
+        pygame: object,
+        screen: object,
+        rectangle: object,
+        label: str,
+        color: tuple[int, int, int],
+    ) -> None:
+        """Draw one rounded control button."""
+        pygame.draw.rect(screen, color, rectangle, border_radius=8)
+        font = pygame.font.Font(None, 23)
+        text = font.render(label, True, (255, 255, 255))
+        screen.blit(
+            text,
+            (
+                rectangle.centerx - text.get_width() // 2,
+                rectangle.centery - text.get_height() // 2,
+            ),
+        )
+
+    def _panel_text(
+        self,
+        screen: object,
+        font: object,
+        label: str,
+        x: int,
+        y: int,
+        color: tuple[int, int, int],
+    ) -> None:
+        """Draw a line of panel text."""
+        screen.blit(font.render(label, True, color), (x, y))
