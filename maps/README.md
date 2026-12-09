@@ -45,9 +45,9 @@ Run all supplied maps and count simulation turns:
 for map in maps/{easy,medium,hard,challenger}/*.txt; do
     output=$(mktemp)
     if timeout 60s make -s run ARGS="$map" > "$output"; then
-        printf "%s: %s turns\\n" "$map" "$(wc -l < "$output")"
+        printf "%s: %s turns\n" "$map" "$(wc -l < "$output")"
     else
-        printf "%s: FAILED\\n" "$map"
+        printf "%s: FAILED\n" "$map"
     fi
     rm -f "$output"
 done
