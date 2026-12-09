@@ -1,79 +1,132 @@
-*This project has been created as part of the 42 curriculum by <your-42-login>.*
-
 # Fly-in
 
-## Description
+Fly-in is a Python application that simulates a fleet of drones travelling through a bidirectional network of zones. The objective is to deliver every drone from the start zone to the end zone in as few simulation turns as possible while respecting zone occupancy, connection capacity, and movement constraints.
 
-Fly-in is a Python application that routes a fleet of drones through a network of connected zones. Its goal is to deliver every drone from a unique start zone to a unique end zone in the fewest simulation turns while respecting zone occupancy, connection capacity, and movement constraints.
+The implementation uses object-oriented domain models and a graph built directly with Python dictionaries and sets. It does not rely on graph-logic libraries such as NetworkX or graphlib.
 
-The application is designed with object-oriented components: domain models, a graph representation, a map parser, pathfinding, a turn scheduler, a simulation engine, and a terminal visualizer.
+## Features
 
-> **Status:** The map parser, weighted pathfinder, capacity-aware scheduler, simulation engine, and command-line entry point are implemented. Multi-route optimization and challenge-map performance tuning remain in progress.
+- Parse and validate map files, including zone types and capacity attributes.
+- Represent zones, connections, and drones with typed domain models.
+- Search for multiple simple candidate routes, accounting for restricted-zone movement costs and priority-zone preferences.
+- Distribute drones across candidate routes using estimated route cost and resource queue delays.
+- Schedule simultaneous movements while enforcing zone and connection capacities.
+- Model restricted-zone crossings as two-turn movements with reservations.
+- Detect stalled simulations and report invalid maps clearly.
+- Keep the command-line movement log limited to drones that move during each turn.
 
-## Instructions
+## Requirements
 
-Python 3.10+ and `venv` support are required.
+- Python 3.10 or newer
+- `venv` support
 
-### Create the virtual environment and install dependencies
+The project uses a local `.venv/` environment. Development dependencies (flake8 and mypy) are installed there; no graph library is required.
+
+## Installation
+
+From the repository root:
 
 ```bash
 make install
 ```
 
-This creates the local `.venv/` directory and installs the development dependencies inside it. No global Python packages are installed.
+This creates `.venv/` when needed and installs the packages listed in `requirements.txt`.
 
-### Run the project
+## Run a map
 
 ```bash
-make run ARGS="path/to/map_file"
+make run ARGS="maps/easy/01_linear_path.txt"
 ```
 
-### Code quality checks
+For clean output without Make's echoed command:
+
+```bash
+make -s run ARGS="maps/easy/01_linear_path.txt"
+```
+
+Each output line represents one simulation turn and contains only movements made during that turn. A normal move is displayed as `D1-zone_name`; entering a restricted zone is displayed as `D1-connection_name`, followed by the arrival movement on the next turn.
+
+Run any supplied map by replacing the path with a file under `maps/easy/`, `maps/medium/`, `maps/hard/`, or `maps/challenger/`.
+
+## Tests and code quality
+
+Run the unit and integration tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Run the standard and strict code-quality checks:
 
 ```bash
 make lint
 make lint-strict
 ```
 
-### Debug and cleanup
-
-```bash
-make debug ARGS="path/to/map_file"
-make clean
-```
-
-All Makefile commands use the Python interpreter and tools from `.venv/`. You do not need to activate the environment manually.
-
-If you prefer to activate it in your shell:
+All Makefile checks use the tools installed in `.venv/`. Activating the environment manually is optional:
 
 ```bash
 source .venv/bin/activate
+# ... run Python commands ...
+deactivate
 ```
 
-Then you can run Python commands directly. Use `deactivate` to leave the environment.
+## Architecture
 
-## Algorithm and implementation strategy
+| File | Responsibility |
+|---|---|
+| `models.py` | Zone types, zones, connections, and drones |
+| `graph.py` | Bidirectional adjacency-list graph |
+| `map_parser.py` | Map parsing, attribute handling, and validation |
+| `pathfinder.py` | Bounded enumeration of candidate simple routes |
+| `simulation.py` | Fleet initialization and heuristic route distribution |
+| `scheduler.py` | Capacity-aware simultaneous movement and restricted-zone reservations |
+| `exceptions.py` | Map parsing and simulation exceptions |
+| `main.py` | Command-line entry point |
+| `visualizer.py` | Optional terminal formatting helpers |
+| `tests/` | Unit and command-line integration tests |
+| `maps/` | Supplied challenge maps |
 
-The graph will be implemented with Python dictionaries and sets; graph-logic libraries such as NetworkX and graphlib are forbidden. The planned pipeline parses and validates a map, builds the graph, searches candidate routes using zone costs and priority preferences, schedules simultaneous moves against zone/link capacities, then runs and displays the simulation.
+## Movement and capacity rules
 
-Correctness comes first: blocked zones cannot be entered; restricted-zone movements take two turns and cannot wait in transit; start/end occupancy is unlimited; ordinary zone and connection capacities must be respected. The current simulation assigns the same shortest route to every drone; route diversification and performance optimization remain future work.
+- Connections are bidirectional.
+- Blocked zones cannot be entered.
+- Normal and priority zones take one turn to enter.
+- Restricted zones take two turns: the drone first enters transit on the connection and arrives in the restricted zone on the following turn.
+- A drone cannot wait in transit.
+- Normal zone capacity defaults to one and can be changed with `max_drones`.
+- Connection capacity defaults to one and can be changed with `max_link_capacity`.
+- Start and end zones have unlimited occupancy.
+- A drone leaving a zone frees its occupancy slot during the same turn.
+- Priority zones have the same movement cost as normal zones but are preferred when candidate route costs tie.
 
-## Visual representation
+## Route selection and scheduling
 
-The planned terminal visualizer will use optional ANSI colors to display zones and movements. Presentation will remain separate from the required simulation movement log.
+The pathfinder enumerates a bounded number of distinct simple routes in movement-cost order. It excludes blocked zones and uses priority-zone presence as a tie-break preference.
 
-## Example input and expected output
+The simulation assigns routes greedily. For each drone, it chooses the candidate route with the lowest movement cost plus an estimate of the largest queue delay on the route's intermediate zones and links. This is a heuristic, not a proof of globally optimal routing.
 
-Run a supplied map with `make run ARGS="maps/easy/01_linear_path.txt"`. Each output line represents one turn and lists only movements, for example `D1-zone_name` or `D1-connection_name` while travelling toward a restricted zone. Invalid maps and stalled simulations are reported on standard error.
+The scheduler then resolves actual movements turn by turn, checking active link usage, zone occupancy, and reservations for restricted-zone transit. Drones are delivered when they reach the end zone.
 
-## Resources
+## Current benchmark
 
-- Python documentation: https://docs.python.org/3/
-- Python venv: https://docs.python.org/3/library/venv.html
-- Python unittest: https://docs.python.org/3/library/unittest.html
-- flake8: https://flake8.pycqa.org/
-- mypy: https://mypy.readthedocs.io/
+The following turn counts were measured locally on the supplied maps using `make -s run`:
 
-### Use of AI
+| Category | Map | Turns |
+|---|---|---:|
+| Easy | `01_linear_path` | 4 |
+| Easy | `02_simple_fork` | 4 |
+| Easy | `03_basic_capacity` | 4 |
+| Medium | `01_dead_end_trap` | 8 |
+| Medium | `02_circular_loop` | 15 |
+| Medium | `03_priority_puzzle` | 7 |
+| Hard | `01_maze_nightmare` | 13 |
+| Hard | `02_capacity_hell` | 16 |
+| Hard | `03_ultimate_challenge` | 26 |
+| Challenger | `01_the_impossible_dream` | 43 |
 
-AI assistance is used to discuss the subject, plan the architecture, identify edge cases, and prepare technical explanations. Suggestions and generated code must be reviewed, tested, and understood by the project author. This section will be updated to describe the actual use of AI during implementation.
+These are observed results for the current implementation and supplied maps, not guarantees for arbitrary maps or environments. The optional Challenger target is fewer than 45 turns.
+
+## Use of AI
+
+AI assistance was used to discuss the subject, plan and review the architecture, identify edge cases, and support implementation and documentation. The project author is responsible for reviewing, understanding, testing, and validating the submitted code.
