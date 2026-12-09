@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from models import Drone, Zone, ZoneType
 from simulation import DroneSimulation
@@ -57,7 +58,7 @@ class PygameVisualizer:
 
         running = True
         while running:
-            elapsed = clock.tick(60) / 1000.0
+            clock.tick(60)
             now = pygame.time.get_ticks() / 1000.0
 
             for event in pygame.event.get():
@@ -130,12 +131,12 @@ class PygameVisualizer:
 
     def _draw_map(
         self,
-        pygame: object,
-        screen: object,
+        pygame: Any,
+        screen: Any,
         simulation: DroneSimulation,
-        area: object,
-        font: object,
-        small_font: object,
+        area: Any,
+        font: Any,
+        small_font: Any,
     ) -> None:
         """Draw connections, zones, and drone positions."""
         draw = pygame.draw
@@ -190,7 +191,7 @@ class PygameVisualizer:
             )
 
     def _positions(
-        self, simulation: DroneSimulation, area: object
+        self, simulation: DroneSimulation, area: Any
     ) -> dict[str, tuple[int, int]]:
         """Scale map coordinates into the available drawing area."""
         zones = simulation.graph.zones
@@ -233,7 +234,7 @@ class PygameVisualizer:
                 )
         return positions[drone.current_zone]
 
-    def _zone_color(self, pygame: object, zone: Zone) -> tuple[int, int, int]:
+    def _zone_color(self, pygame: Any, zone: Zone) -> tuple[int, int, int]:
         """Resolve a map color or use a semantic zone-type color."""
         defaults = {
             ZoneType.NORMAL: (117, 177, 219),
@@ -251,15 +252,15 @@ class PygameVisualizer:
 
     def _draw_panel(
         self,
-        pygame: object,
-        screen: object,
+        pygame: Any,
+        screen: Any,
         simulation: DroneSimulation,
-        title_font: object,
-        font: object,
-        small_font: object,
-        play_button: object,
-        step_button: object,
-        reset_button: object,
+        title_font: Any,
+        font: Any,
+        small_font: Any,
+        play_button: Any,
+        step_button: Any,
+        reset_button: Any,
         playing: bool,
         message: str,
     ) -> None:
@@ -335,9 +336,9 @@ class PygameVisualizer:
 
     def _button(
         self,
-        pygame: object,
-        screen: object,
-        rectangle: object,
+        pygame: Any,
+        screen: Any,
+        rectangle: Any,
         label: str,
         color: tuple[int, int, int],
     ) -> None:
@@ -355,8 +356,8 @@ class PygameVisualizer:
 
     def _panel_text(
         self,
-        screen: object,
-        font: object,
+        screen: Any,
+        font: Any,
         label: str,
         x: int,
         y: int,
