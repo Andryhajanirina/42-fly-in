@@ -70,6 +70,35 @@ class DroneSimulationTests(unittest.TestCase):
         )
         self.assertTrue(all(drone.delivered for drone in simulation.drones))
 
+    def test_step_advances_exactly_one_turn(self) -> None:
+        self.add_zone("start", is_start=True)
+        self.add_zone("middle")
+        self.add_zone("end", is_end=True)
+        self.connect("start", "middle")
+        self.connect("middle", "end")
+
+        simulation = self.make_simulation(1)
+
+        self.assertFalse(simulation.is_complete)
+        self.assertEqual(simulation.turn_count, 0)
+        self.assertEqual(simulation.step(), ["D1-middle"])
+        self.assertEqual(simulation.turn_count, 1)
+        self.assertEqual(simulation.drones[0].current_zone, "middle")
+        self.assertFalse(simulation.is_complete)
+
+        self.assertEqual(simulation.step(), ["D1-end"])
+        self.assertEqual(simulation.turn_count, 2)
+        self.assertTrue(simulation.is_complete)
+
+    def test_step_after_completion_does_not_advance_turn_count(self) -> None:
+        self.add_zone("start", is_start=True, is_end=True)
+
+        simulation = self.make_simulation(1, start="start", end="start")
+
+        self.assertTrue(simulation.is_complete)
+        self.assertEqual(simulation.step(), [])
+        self.assertEqual(simulation.turn_count, 0)
+
     def test_distributes_drones_across_parallel_routes(self) -> None:
         self.add_zone("start", is_start=True)
         self.add_zone("left")
