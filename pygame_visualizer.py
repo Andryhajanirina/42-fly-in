@@ -181,7 +181,9 @@ class PygameVisualizer:
             position = self._drone_position(drone, simulation, positions)
             draw.circle(screen, (255, 255, 255), position, 13)
             draw.circle(screen, (24, 105, 190), position, 10)
-            label = small_font.render(str(drone.drone_id), True, (255, 255, 255))
+            label = small_font.render(
+                str(drone.drone_id), True, (255, 255, 255)
+            )
             screen.blit(
                 label,
                 (
@@ -299,9 +301,16 @@ class PygameVisualizer:
             "Pause" if playing else "Play", (49, 132, 105)
         )
         self._button(pygame, screen, step_button, "Step", (57, 105, 160))
-        self._button(pygame, screen, reset_button, "Reset simulation", (91, 101, 119))
+        self._button(
+            pygame, screen, reset_button, "Reset simulation",
+            (91, 101, 119)
+        )
 
-        status_color = (112, 211, 157) if simulation.is_complete else (190, 204, 222)
+        status_color = (
+            (112, 211, 157)
+            if simulation.is_complete
+            else (190, 204, 222)
+        )
         self._panel_text(
             screen, font, "Status", panel_x + 24, 385, (255, 255, 255)
         )
