@@ -168,7 +168,7 @@ class DroneSimulationTests(unittest.TestCase):
         self.connect("final_bottleneck", "goal")
         self.connect("waiting_area3", "convergence")
 
-        simulation = self.make_simulation(12)
+        simulation = self.make_simulation(12, end="goal")
         turns = simulation.run()
         movements = [
             movement for turn in turns for movement in turn
