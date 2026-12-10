@@ -217,12 +217,13 @@ class PygameVisualizer:
                 )
                 screen.blit(capacity, capacity_text_rectangle)
 
+        label_font = pygame.font.Font(None, 18)
         label_rectangles = self._zone_label_rectangles(
-            pygame, simulation, positions, area, small_font
+            pygame, simulation, positions, area, label_font
         )
         for zone_name, rectangle in label_rectangles.items():
             display_name = self._display_zone_name(zone_name)
-            label = small_font.render(display_name, True, (35, 45, 60))
+            label = label_font.render(display_name, True, (35, 45, 60))
             draw.rect(screen, (242, 245, 249), rectangle, border_radius=4)
             draw.rect(screen, (205, 213, 224), rectangle, 1, border_radius=4)
             screen.blit(label, rectangle.topleft)
@@ -334,6 +335,21 @@ class PygameVisualizer:
     def _display_zone_name(self, name: str) -> str:
         """Return a compact label without changing the zone identifier."""
         aliases = (
+            ("dist_gate", "D"),
+            ("maze_trap", "Trap"),
+            ("maze_loop", "Loop"),
+            ("maze_correct", "Maze OK"),
+            ("bottleneck", "B"),
+            ("overflow", "Over"),
+            ("priority_hub", "P-Hub"),
+            ("priority_trap", "P-Trap"),
+            ("priority_correct", "P-OK"),
+            ("priority_dead_end", "Dead"),
+            ("conv_restricted", "R"),
+            ("conv_normal", "N"),
+            ("conv_priority", "P"),
+            ("final_merge", "Merge"),
+            ("final_gate", "Gate"),
             ("waiting_area", "Wait"),
             ("restricted_tunnel", "Tunnel"),
             ("priority_bypass", "Bypass"),
@@ -344,7 +360,7 @@ class PygameVisualizer:
         for prefix, short_name in aliases:
             if name.startswith(prefix):
                 suffix = name[len(prefix):]
-                return f"{short_name} {suffix}".strip()
+                return f"{short_name}{suffix}".strip()
         return name.replace("_", " ").title()
 
     def _positions(
@@ -560,11 +576,18 @@ class PygameVisualizer:
         )
         legend = self._legend_entries(pygame, simulation)
         legend.append(((24, 105, 190), "Drone"))
+        legend_font = pygame.font.Font(None, 18)
         for index, (color, label) in enumerate(legend):
-            y = 510 + index * 27
-            pygame.draw.circle(screen, color, (panel_x + 35, y + 7), 8)
+            column = index % 2
+            row = index // 2
+            item_x = panel_x + 24 + column * 132
+            item_y = 510 + row * 23
+            pygame.draw.circle(
+                screen, color, (item_x + 8, item_y + 8), 7
+            )
             self._panel_text(
-                screen, small_font, label, panel_x + 55, y, (218, 227, 238)
+                screen, legend_font, label, item_x + 20, item_y,
+                (218, 227, 238)
             )
 
         self._panel_text(
