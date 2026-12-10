@@ -182,11 +182,6 @@ class PygameVisualizer:
             draw.circle(screen, (255, 255, 255), position, 29)
             draw.circle(screen, color, position, 25)
             draw.circle(screen, (42, 53, 70), position, 25, 2)
-            label = font.render(zone.name, True, (35, 45, 60))
-            screen.blit(
-                label,
-                (position[0] - label.get_width() // 2, position[1] + 34),
-            )
             if zone.max_drones < 999 and not zone.is_start and not zone.is_end:
                 capacity = small_font.render(
                     f"cap. {zone.max_drones}", True, (70, 80, 95)
@@ -198,6 +193,15 @@ class PygameVisualizer:
                         position[1] - 43,
                     ),
                 )
+
+        label_rectangles = self._zone_label_rectangles(
+            pygame, simulation, positions, area, small_font
+        )
+        for zone_name, rectangle in label_rectangles.items():
+            label = small_font.render(zone_name, True, (35, 45, 60))
+            draw.rect(screen, (242, 245, 249), rectangle, border_radius=4)
+            draw.rect(screen, (205, 213, 224), rectangle, 1, border_radius=4)
+            screen.blit(label, rectangle.topleft)
 
         for drone in simulation.drones:
             position = self._animated_position(
@@ -215,6 +219,92 @@ class PygameVisualizer:
                     position[1] - label.get_height() // 2,
                 ),
             )
+
+    def _zone_label_rectangles(
+        self,
+        pygame: Any,
+        simulation: DroneSimulation,
+        positions: dict[str, tuple[int, int]],
+        area: Any,
+        font: Any,
+    ) -> dict[str, Any]:
+        """Place zone labels without overlapping nearby labels or nodes."""
+        zones = simulation.graph.zones
+        node_obstacles = {
+            name: pygame.Rect(position[0] - 30, position[1] - 30, 60, 60)
+            for name, position in positions.items()
+        }
+        obstacles = list(node_obstacles.values())
+
+        for zone in zones.values():
+            if zone.max_drones >= 999 or zone.is_start or zone.is_end:
+                continue
+            position = positions[zone.name]
+            capacity = font.render(
+                f"cap. {zone.max_drones}", True, (70, 80, 95)
+            )
+            obstacles.append(
+                pygame.Rect(
+                    position[0] - capacity.get_width() // 2,
+                    position[1] - 43,
+                    capacity.get_width(),
+                    capacity.get_height(),
+                )
+            )
+
+        ordered_names = sorted(
+            zones,
+            key=lambda name: (
+                -len(simulation.graph.neighbors(name)),
+                name,
+            ),
+        )
+        placed: dict[str, Any] = {}
+        label_obstacles: list[Any] = []
+
+        for name in ordered_names:
+            position = positions[name]
+            rendered = font.render(name, True, (35, 45, 60))
+            width = rendered.get_width() + 10
+            height = rendered.get_height() + 4
+            center_x, center_y = position
+            candidates = [
+                (center_x - width // 2, center_y + 35),
+                (center_x - width // 2, center_y - height - 35),
+                (center_x + 35, center_y - height // 2),
+                (center_x - width - 35, center_y - height // 2),
+                (center_x + 30, center_y + 30),
+                (center_x - width - 30, center_y + 30),
+                (center_x + 30, center_y - height - 30),
+                (center_x - width - 30, center_y - height - 30),
+            ]
+
+            best_rectangle = None
+            best_score = float("inf")
+            for candidate_x, candidate_y in candidates:
+                rectangle = pygame.Rect(
+                    candidate_x, candidate_y, width, height
+                ).clamp(area)
+                score = 0
+                for obstacle in obstacles:
+                    if obstacle is node_obstacles[name]:
+                        continue
+                    intersection = rectangle.clip(obstacle)
+                    score += intersection.width * intersection.height * 5
+                for other in label_obstacles:
+                    intersection = rectangle.clip(other)
+                    score += intersection.width * intersection.height * 3
+                if score < best_score:
+                    best_score = score
+                    best_rectangle = rectangle
+                if score == 0:
+                    break
+
+            if best_rectangle is not None:
+                placed[name] = best_rectangle
+                label_obstacles.append(best_rectangle)
+
+        return placed
 
     def _positions(
         self, simulation: DroneSimulation, area: Any
