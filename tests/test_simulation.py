@@ -174,12 +174,11 @@ class DroneSimulationTests(unittest.TestCase):
             movement for turn in turns for movement in turn
         ]
 
-        self.assertTrue(
-            any(movement.endswith("-priority_bypass1") for movement in movements)
-        )
-        self.assertTrue(
-            any(movement.endswith("-priority_bypass2") for movement in movements)
-        )
+        visited_zones = {
+            movement.rsplit("-", 1)[-1] for movement in movements
+        }
+        self.assertIn("priority_bypass1", visited_zones)
+        self.assertIn("priority_bypass2", visited_zones)
         self.assertTrue(simulation.is_complete)
 
     def test_restricted_zone_uses_two_turns(self) -> None:
