@@ -95,22 +95,20 @@ class DroneSimulation:
         zone_load: dict[str, int],
         link_load: dict[tuple[str, str], int],
     ) -> int:
-        """Estimate the largest queue delay imposed by a route's resources."""
+        """Estimate total queue delay across a route's resources."""
         delay = 0
         for zone_name in route[1:-1]:
             zone = self._graph.zones[zone_name]
             workload = zone_load.get(zone_name, 0)
-            zone_delay = (
+            delay += (
                 workload * zone.movement_cost // zone.max_drones
             )
-            delay = max(delay, zone_delay)
 
         for first, second in zip(route, route[1:]):
             key = (min(first, second), max(first, second))
             connection = self._graph.get_connection(first, second)
             workload = link_load.get(key, 0)
-            link_delay = workload // connection.max_link_capacity
-            delay = max(delay, link_delay)
+            delay += workload // connection.max_link_capacity
 
         return delay
 
