@@ -62,21 +62,21 @@ class DroneSimulation:
         link_load: dict[tuple[str, str], int] = {}
         assignments: dict[int, list[str]] = {}
 
-        for drone_id in range(1, drone_count + 1):
-            def route_score(
-                route: list[str],
-            ) -> tuple[int, int, int, tuple[str, ...]]:
-                max_delay, total_delay = self._route_delays(
-                    route, zone_load, link_load
-                )
-                route_cost = self._route_cost(route)
-                return (
-                    route_cost + max_delay,
-                    total_delay,
-                    route_cost,
-                    tuple(route),
-                )
+        def route_score(
+            route: list[str],
+        ) -> tuple[int, int, int, tuple[str, ...]]:
+            max_delay, total_delay = self._route_delays(
+                route, zone_load, link_load
+            )
+            route_cost = self._route_cost(route)
+            return (
+                route_cost + max_delay,
+                total_delay,
+                route_cost,
+                tuple(route),
+            )
 
+        for drone_id in range(1, drone_count + 1):
             best_route = min(routes, key=route_score)
             assignments[drone_id] = list(best_route)
 
