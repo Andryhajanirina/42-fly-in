@@ -292,10 +292,19 @@ class PygameVisualizer:
         )
         for zone_name, rectangle in label_rectangles.items():
             display_name = self._display_zone_name(zone_name)
-            label = label_font.render(display_name, True, (35, 45, 60))
+            lines = self._zone_label_lines(display_name, label_font)
             draw.rect(screen, (242, 245, 249), rectangle, border_radius=4)
             draw.rect(screen, (205, 213, 224), rectangle, 1, border_radius=4)
-            screen.blit(label, rectangle.topleft)
+            for line_index, line_text in enumerate(lines):
+                label = label_font.render(line_text, True, (35, 45, 60))
+                screen.blit(
+                    label,
+                    (
+                        rectangle.x + 5,
+                        rectangle.y + 2
+                        + line_index * label_font.get_linesize(),
+                    ),
+                )
 
         for drone in simulation.drones:
             position = self._animated_position(
@@ -314,6 +323,8 @@ class PygameVisualizer:
                     position[1] - label.get_height() // 2,
                 ),
             )
+
+        self._draw_map_legend(pygame, screen, simulation, area)
 
     def _zone_label_rectangles(
         self,
@@ -369,9 +380,9 @@ class PygameVisualizer:
         for name in ordered_names:
             position = positions[name]
             display_name = self._display_zone_name(name)
-            rendered = font.render(display_name, True, (35, 45, 60))
-            width = rendered.get_width() + 10
-            height = rendered.get_height() + 4
+            lines = self._zone_label_lines(display_name, font)
+            width = max(font.size(line)[0] for line in lines) + 10
+            height = font.get_linesize() * len(lines) + 4
             center_x, center_y = position
             label_offset = node_radius + 10
             candidates = [
@@ -439,46 +450,60 @@ class PygameVisualizer:
         return 14 if len(simulation.graph.zones) > 40 else 25
 
     def _display_zone_name(self, name: str) -> str:
-        """Return a compact label without changing the zone identifier."""
-        aliases = (
-            ("gate_hell", "G"),
-            ("maze_trap", "T"),
-            ("maze_dead", "Dead"),
-            ("maze_loop", "L"),
-            ("micro_gate", "M"),
-            ("overflow_hell", "O"),
-            ("false_hope", "FH"),
-            ("priority_trap", "PT"),
-            ("priority_dead", "PD"),
-            ("conv_restricted", "R"),
-            ("final_torture", "FT"),
-            ("dist_gate", "D"),
-            ("maze_trap", "Trap"),
-            ("maze_loop", "Loop"),
-            ("maze_correct", "Maze OK"),
-            ("bottleneck", "B"),
-            ("overflow", "Over"),
-            ("priority_hub", "P-Hub"),
-            ("priority_trap", "P-Trap"),
-            ("priority_correct", "P-OK"),
-            ("priority_dead_end", "Dead"),
-            ("conv_restricted", "R"),
-            ("conv_normal", "N"),
-            ("conv_priority", "P"),
-            ("final_merge", "Merge"),
-            ("final_gate", "Gate"),
-            ("waiting_area", "Wait"),
-            ("restricted_tunnel", "Tunnel"),
-            ("priority_bypass", "Bypass"),
-            ("final_bottleneck", "Final"),
-            ("convergence", "Merge"),
-            ("exit_point", "Exit"),
+        """Show the complete zone name without changing its identifier."""
+        return name.replace("_", " ").lower()
+
+    def _zone_label_lines(self, name: str, font: Any) -> list[str]:
+        """Wrap long zone names into readable lines."""
+        words = name.split()
+        lines: list[str] = []
+        current = ""
+        max_width = 110
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if current and font.size(candidate)[0] > max_width:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+        return lines or [name]
+
+    def _draw_map_legend(
+        self,
+        pygame: Any,
+        screen: Any,
+        simulation: DroneSimulation,
+        area: Any,
+    ) -> None:
+        """Draw a compact horizontal legend along the bottom of the map."""
+        entries = self._legend_entries(pygame, simulation)
+        entries.append(((24, 105, 190), "Drone"))
+        legend_font = pygame.font.Font(None, 20)
+        item_widths = [
+            24 + legend_font.size(label)[0] + 22
+            for _, label in entries
+        ]
+        total_width = sum(item_widths) + max(0, len(entries) - 1) * 12
+        start_x = max(area.x + 12, area.centerx - total_width // 2)
+        item_y = area.bottom - 42
+        background = pygame.Rect(
+            start_x - 12, item_y - 7, total_width + 24, 34
         )
-        for prefix, short_name in aliases:
-            if name.startswith(prefix):
-                suffix = name[len(prefix):]
-                return f"{short_name}{suffix}".strip()
-        return name.replace("_", " ").title()
+        pygame.draw.rect(
+            screen, (25, 35, 52), background, border_radius=8
+        )
+        current_x = start_x
+        for (color, label), item_width in zip(entries, item_widths):
+            pygame.draw.circle(
+                screen, color, (current_x + 7, item_y + 9), 7
+            )
+            self._panel_text(
+                screen, legend_font, label, current_x + 20, item_y,
+                (245, 248, 252)
+            )
+            current_x += item_width + 12
 
     def _positions(
         self, simulation: DroneSimulation, area: Any
@@ -689,25 +714,6 @@ class PygameVisualizer:
             screen, small_font, message, panel_x + 24, 415, status_color
         )
         self._panel_text(
-            screen, font, "Legend", panel_x + 24, 475, (255, 255, 255)
-        )
-        legend = self._legend_entries(pygame, simulation)
-        legend.append(((24, 105, 190), "Drone"))
-        legend_font = pygame.font.Font(None, 18)
-        for index, (color, label) in enumerate(legend):
-            column = index % 2
-            row = index // 2
-            item_x = panel_x + 24 + column * 132
-            item_y = 510 + row * 23
-            pygame.draw.circle(
-                screen, color, (item_x + 8, item_y + 8), 7
-            )
-            self._panel_text(
-                screen, legend_font, label, item_x + 20, item_y,
-                (218, 227, 238)
-            )
-
-        self._panel_text(
             screen, small_font, "SPACE: play/pause   N: step", panel_x + 24,
             self._height - 70, (170, 187, 207)
         )
@@ -721,21 +727,18 @@ class PygameVisualizer:
     ) -> list[tuple[tuple[int, int, int], str]]:
         """Build legend entries from actual zone types and display colors."""
         entries: list[tuple[tuple[int, int, int], str]] = []
-        seen: set[tuple[ZoneType, tuple[int, int, int]]] = set()
+        seen: set[ZoneType] = set()
         for zone in simulation.graph.zones.values():
-            color = self._zone_color(pygame, zone)
-            key = (zone.zone_type, color)
-            if key in seen:
+            if zone.zone_type in seen:
                 continue
-            seen.add(key)
+            seen.add(zone.zone_type)
             type_label = {
                 ZoneType.NORMAL: "Normal",
                 ZoneType.BLOCKED: "Blocked",
                 ZoneType.RESTRICTED: "Restricted",
                 ZoneType.PRIORITY: "Priority",
             }[zone.zone_type]
-            color_label = zone.color or "default color"
-            entries.append((color, f"{type_label} ({color_label})"))
+            entries.append((self._zone_color(pygame, zone), type_label))
         return entries
 
     def _button(
