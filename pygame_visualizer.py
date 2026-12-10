@@ -309,7 +309,7 @@ class PygameVisualizer:
         return placed
 
     def _display_zone_name(self, name: str) -> str:
-        """Return a compact display label without changing the zone identifier."""
+        """Return a compact label without changing the zone identifier."""
         aliases = (
             ("waiting_area", "Wait"),
             ("restricted_tunnel", "Tunnel"),
