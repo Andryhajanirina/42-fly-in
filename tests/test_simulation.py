@@ -119,6 +119,69 @@ class DroneSimulationTests(unittest.TestCase):
             ],
         )
 
+    def test_uses_priority_bypasses_under_shared_bottleneck_load(self) -> None:
+        self.add_zone("start", is_start=True)
+        self.add_zone("gate1")
+        self.add_zone("gate2")
+        self.add_zone("gate3")
+        self.add_zone("waiting_area1", max_drones=4)
+        self.add_zone("waiting_area2", max_drones=4)
+        self.add_zone("waiting_area3", max_drones=4)
+        self.add_zone(
+            "restricted_tunnel1", ZoneType.RESTRICTED, max_drones=2
+        )
+        self.add_zone(
+            "restricted_tunnel2", ZoneType.RESTRICTED, max_drones=2
+        )
+        self.add_zone(
+            "restricted_tunnel3", ZoneType.RESTRICTED, max_drones=2
+        )
+        self.add_zone(
+            "priority_bypass1", ZoneType.PRIORITY, max_drones=3
+        )
+        self.add_zone(
+            "priority_bypass2", ZoneType.PRIORITY, max_drones=3
+        )
+        self.add_zone("convergence", max_drones=6)
+        self.add_zone("final_bottleneck", max_drones=3)
+        self.add_zone("goal", is_end=True)
+
+        self.connect("start", "gate1")
+        self.connect("start", "gate2")
+        self.connect("start", "gate3")
+        self.connect("gate1", "gate2")
+        self.connect("gate2", "gate3")
+        self.connect("gate1", "waiting_area1")
+        self.connect("gate2", "waiting_area2")
+        self.connect("gate3", "waiting_area3")
+        self.connect("waiting_area1", "waiting_area2")
+        self.connect("waiting_area2", "waiting_area3")
+        self.connect("gate3", "restricted_tunnel1")
+        self.connect("restricted_tunnel1", "restricted_tunnel2")
+        self.connect("restricted_tunnel2", "restricted_tunnel3")
+        self.connect("restricted_tunnel3", "convergence")
+        self.connect("waiting_area1", "priority_bypass1")
+        self.connect("waiting_area2", "priority_bypass2")
+        self.connect("priority_bypass1", "priority_bypass2")
+        self.connect("priority_bypass2", "convergence", capacity=2)
+        self.connect("convergence", "final_bottleneck", capacity=3)
+        self.connect("final_bottleneck", "goal")
+        self.connect("waiting_area3", "convergence")
+
+        simulation = self.make_simulation(12)
+        turns = simulation.run()
+        movements = [
+            movement for turn in turns for movement in turn
+        ]
+
+        self.assertTrue(
+            any(movement.endswith("-priority_bypass1") for movement in movements)
+        )
+        self.assertTrue(
+            any(movement.endswith("-priority_bypass2") for movement in movements)
+        )
+        self.assertTrue(simulation.is_complete)
+
     def test_restricted_zone_uses_two_turns(self) -> None:
         self.add_zone("start", is_start=True)
         self.add_zone("restricted", ZoneType.RESTRICTED)
