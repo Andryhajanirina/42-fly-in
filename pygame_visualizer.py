@@ -191,18 +191,25 @@ class PygameVisualizer:
             )
             screen.blit(cost_label, cost_label.get_rect(center=midpoint))
 
+        node_radius = self._node_radius(simulation)
         for zone in simulation.graph.zones.values():
             position = positions[zone.name]
             color = self._zone_color(pygame, zone)
-            draw.circle(screen, (255, 255, 255), position, 29)
-            draw.circle(screen, color, position, 25)
-            draw.circle(screen, (42, 53, 70), position, 25, 2)
+            draw.circle(screen, (255, 255, 255), position, node_radius + 4)
+            draw.circle(screen, color, position, node_radius)
+            draw.circle(
+                screen, (42, 53, 70), position, node_radius, 2
+            )
             if zone.max_drones < 999 and not zone.is_start and not zone.is_end:
                 capacity = small_font.render(
                     f"C{zone.max_drones}", True, (55, 68, 84)
                 )
+                badge_offset = max(14, node_radius - 3)
                 capacity_rectangle = capacity.get_rect(
-                    center=(position[0] + 22, position[1] - 22)
+                    center=(
+                        position[0] + badge_offset,
+                        position[1] - badge_offset,
+                    )
                 ).inflate(8, 4)
                 draw.rect(
                     screen, (255, 255, 255), capacity_rectangle,
@@ -217,7 +224,8 @@ class PygameVisualizer:
                 )
                 screen.blit(capacity, capacity_text_rectangle)
 
-        label_font = pygame.font.Font(None, 18)
+        label_size = 15 if len(simulation.graph.zones) > 40 else 18
+        label_font = pygame.font.Font(None, label_size)
         label_rectangles = self._zone_label_rectangles(
             pygame, simulation, positions, area, label_font
         )
@@ -255,8 +263,15 @@ class PygameVisualizer:
     ) -> dict[str, Any]:
         """Place zone labels without overlapping nearby labels or nodes."""
         zones = simulation.graph.zones
+        node_radius = self._node_radius(simulation)
+        obstacle_size = node_radius * 2 + 10
         node_obstacles = {
-            name: pygame.Rect(position[0] - 30, position[1] - 30, 60, 60)
+            name: pygame.Rect(
+                position[0] - obstacle_size // 2,
+                position[1] - obstacle_size // 2,
+                obstacle_size,
+                obstacle_size,
+            )
             for name, position in positions.items()
         }
         obstacles = list(node_obstacles.values())
@@ -270,8 +285,10 @@ class PygameVisualizer:
             )
             obstacles.append(
                 pygame.Rect(
-                    position[0] + 22 - capacity.get_width() // 2 - 4,
-                    position[1] - 22 - capacity.get_height() // 2 - 2,
+                    position[0] + max(14, node_radius - 3)
+                    - capacity.get_width() // 2 - 4,
+                    position[1] - max(14, node_radius - 3)
+                    - capacity.get_height() // 2 - 2,
                     capacity.get_width() + 8,
                     capacity.get_height() + 4,
                 )
@@ -294,24 +311,47 @@ class PygameVisualizer:
             width = rendered.get_width() + 10
             height = rendered.get_height() + 4
             center_x, center_y = position
+            label_offset = node_radius + 8
             candidates = [
-                (center_x - width // 2, center_y + 35),
-                (center_x - width // 2, center_y - height - 35),
-                (center_x + 35, center_y - height // 2),
-                (center_x - width - 35, center_y - height // 2),
-                (center_x + 30, center_y + 30),
-                (center_x - width - 30, center_y + 30),
-                (center_x + 30, center_y - height - 30),
-                (center_x - width - 30, center_y - height - 30),
+                (center_x - width // 2, center_y + label_offset),
+                (
+                    center_x - width // 2,
+                    center_y - height - label_offset,
+                ),
+                (center_x + label_offset, center_y - height // 2),
+                (
+                    center_x - width - label_offset,
+                    center_y - height // 2,
+                ),
+                (
+                    center_x + label_offset,
+                    center_y + label_offset,
+                ),
+                (
+                    center_x - width - label_offset,
+                    center_y + label_offset,
+                ),
+                (
+                    center_x + label_offset,
+                    center_y - height - label_offset,
+                ),
+                (
+                    center_x - width - label_offset,
+                    center_y - height - label_offset,
+                ),
             ]
 
             best_rectangle = None
             best_score = float("inf")
             for candidate_x, candidate_y in candidates:
-                rectangle = pygame.Rect(
+                raw_rectangle = pygame.Rect(
                     candidate_x, candidate_y, width, height
-                ).clamp(area)
-                score = 0
+                )
+                rectangle = raw_rectangle.clamp(area)
+                score = (
+                    abs(raw_rectangle.x - rectangle.x)
+                    + abs(raw_rectangle.y - rectangle.y)
+                ) * 1000
                 for obstacle in obstacles:
                     if obstacle is node_obstacles[name]:
                         continue
@@ -332,9 +372,24 @@ class PygameVisualizer:
 
         return placed
 
+    def _node_radius(self, simulation: DroneSimulation) -> int:
+        """Reduce node size on dense maps to preserve visible separation."""
+        return 17 if len(simulation.graph.zones) > 40 else 25
+
     def _display_zone_name(self, name: str) -> str:
         """Return a compact label without changing the zone identifier."""
         aliases = (
+            ("gate_hell", "G"),
+            ("maze_trap", "T"),
+            ("maze_dead", "Dead"),
+            ("maze_loop", "L"),
+            ("micro_gate", "M"),
+            ("overflow_hell", "O"),
+            ("false_hope", "FH"),
+            ("priority_trap", "PT"),
+            ("priority_dead", "PD"),
+            ("conv_restricted", "R"),
+            ("final_torture", "FT"),
             ("dist_gate", "D"),
             ("maze_trap", "Trap"),
             ("maze_loop", "Loop"),
