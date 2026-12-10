@@ -70,7 +70,8 @@ class DroneSimulation:
             )
             route_cost = self._route_cost(route)
             return (
-                route_cost + max_delay,
+                route_cost + max_delay + total_delay // 2,
+                max_delay,
                 total_delay,
                 route_cost,
                 tuple(route),
