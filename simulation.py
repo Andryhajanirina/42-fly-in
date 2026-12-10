@@ -63,15 +63,21 @@ class DroneSimulation:
         assignments: dict[int, list[str]] = {}
 
         for drone_id in range(1, drone_count + 1):
-            best_route = min(
-                routes,
-                key=lambda route: (
-                    self._route_cost(route)
-                    + self._route_delay(route, zone_load, link_load),
-                    self._route_cost(route),
+            def route_score(
+                route: list[str],
+            ) -> tuple[int, int, int, tuple[str, ...]]:
+                max_delay, total_delay = self._route_delays(
+                    route, zone_load, link_load
+                )
+                route_cost = self._route_cost(route)
+                return (
+                    route_cost + max_delay,
+                    total_delay,
+                    route_cost,
                     tuple(route),
-                ),
-            )
+                )
+
+            best_route = min(routes, key=route_score)
             assignments[drone_id] = list(best_route)
 
             for zone_name in best_route[1:-1]:
@@ -89,28 +95,32 @@ class DroneSimulation:
             for zone_name in route[1:]
         )
 
-    def _route_delay(
+    def _route_delays(
         self,
         route: list[str],
         zone_load: dict[str, int],
         link_load: dict[tuple[str, str], int],
-    ) -> int:
-        """Estimate total queue delay across a route's resources."""
-        delay = 0
+    ) -> tuple[int, int]:
+        """Estimate the maximum and cumulative queue delays for a route."""
+        max_delay = 0
+        total_delay = 0
+
         for zone_name in route[1:-1]:
             zone = self._graph.zones[zone_name]
             workload = zone_load.get(zone_name, 0)
-            delay += (
-                workload * zone.movement_cost // zone.max_drones
-            )
+            delay = workload * zone.movement_cost // zone.max_drones
+            max_delay = max(max_delay, delay)
+            total_delay += delay
 
         for first, second in zip(route, route[1:]):
             key = (min(first, second), max(first, second))
             connection = self._graph.get_connection(first, second)
             workload = link_load.get(key, 0)
-            delay += workload // connection.max_link_capacity
+            delay = workload // connection.max_link_capacity
+            max_delay = max(max_delay, delay)
+            total_delay += delay
 
-        return delay
+        return max_delay, total_delay
 
     @property
     def graph(self) -> ZoneGraph:
