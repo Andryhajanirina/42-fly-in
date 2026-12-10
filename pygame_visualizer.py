@@ -212,9 +212,10 @@ class PygameVisualizer:
                     screen, (190, 199, 210), capacity_rectangle, 1,
                     border_radius=5
                 )
-                screen.blit(
-                    capacity, capacity.get_rect(center=capacity_rectangle.center)
+                capacity_text_rectangle = capacity.get_rect(
+                    center=capacity_rectangle.center
                 )
+                screen.blit(capacity, capacity_text_rectangle)
 
         label_rectangles = self._zone_label_rectangles(
             pygame, simulation, positions, area, small_font
