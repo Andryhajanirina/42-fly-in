@@ -12,7 +12,7 @@ from simulation import DroneSimulation
 class PygameVisualizer:
     """Display a simulation map and animate its drones turn by turn."""
 
-    def __init__(self, width: int = 1360, height: int = 850) -> None:
+    def __init__(self, width: int = 1600, height: int = 1000) -> None:
         """Configure the application window dimensions."""
         self._width = width
         self._height = height
@@ -32,7 +32,9 @@ class PygameVisualizer:
             ) from error
 
         pygame.init()
-        screen = pygame.display.set_mode((self._width, self._height))
+        screen = pygame.display.set_mode(
+            (self._width, self._height), pygame.RESIZABLE
+        )
         pygame.display.set_caption("Fly-in | Drone network simulation")
         clock = pygame.time.Clock()
         title_font = pygame.font.Font(None, 34)
@@ -46,19 +48,14 @@ class PygameVisualizer:
         ] = {}
         message = "Ready to simulate"
 
-        map_rect = pygame.Rect(
-            0, 0, self._width - self._panel_width, self._height
-        )
-        panel_rect = pygame.Rect(
-            self._width - self._panel_width,
-            0,
-            self._panel_width,
-            self._height,
-        )
-
-        play_button = pygame.Rect(panel_rect.x + 24, 250, 108, 42)
-        step_button = pygame.Rect(panel_rect.x + 150, 250, 108, 42)
-        reset_button = pygame.Rect(panel_rect.x + 24, 305, 234, 42)
+        (
+            map_rect,
+            panel_rect,
+            play_button,
+            step_button,
+            reset_button,
+        ) = self._layout(pygame)
+        fullscreen = False
 
         running = True
         while running:
@@ -71,6 +68,26 @@ class PygameVisualizer:
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         running = False
+                    elif event.key == pygame.K_F11:
+                        fullscreen = not fullscreen
+                        if fullscreen:
+                            screen = pygame.display.set_mode(
+                                (0, 0), pygame.FULLSCREEN
+                            )
+                        else:
+                            screen = pygame.display.set_mode(
+                                (self._width, self._height),
+                                pygame.RESIZABLE,
+                            )
+                        self._width, self._height = screen.get_size()
+                        (
+                            map_rect,
+                            panel_rect,
+                            play_button,
+                            step_button,
+                            reset_button,
+                        ) = self._layout(pygame)
+                        animations.clear()
                     elif event.key == pygame.K_SPACE:
                         playing = not playing and not simulation.is_complete
                     elif event.key == pygame.K_n:
@@ -84,6 +101,20 @@ class PygameVisualizer:
                         playing = False
                         animations.clear()
                         message = "Simulation reset"
+                elif event.type == pygame.VIDEORESIZE and not fullscreen:
+                    self._width = max(900, event.w)
+                    self._height = max(650, event.h)
+                    screen = pygame.display.set_mode(
+                        (self._width, self._height), pygame.RESIZABLE
+                    )
+                    (
+                        map_rect,
+                        panel_rect,
+                        play_button,
+                        step_button,
+                        reset_button,
+                    ) = self._layout(pygame)
+                    animations.clear()
                 elif event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1:
                         if play_button.collidepoint(event.pos):
@@ -146,6 +177,29 @@ class PygameVisualizer:
             pygame.display.flip()
 
         pygame.quit()
+
+    def _layout(self, pygame: Any) -> tuple[Any, Any, Any, Any, Any]:
+        """Recalculate map, panel, and control bounds for the current window."""
+        self._panel_width = min(290, max(240, self._width // 3))
+        map_rect = pygame.Rect(
+            0, 0, self._width - self._panel_width, self._height
+        )
+        panel_rect = pygame.Rect(
+            self._width - self._panel_width,
+            0,
+            self._panel_width,
+            self._height,
+        )
+        play_button = pygame.Rect(panel_rect.x + 24, 250, 108, 42)
+        step_button = pygame.Rect(panel_rect.x + 150, 250, 108, 42)
+        reset_button = pygame.Rect(panel_rect.x + 24, 305, 234, 42)
+        return (
+            map_rect,
+            panel_rect,
+            play_button,
+            step_button,
+            reset_button,
+        )
 
     def _draw_map(
         self,
@@ -243,9 +297,10 @@ class PygameVisualizer:
             position = self._animated_position(
                 drone, simulation, positions, animations, now
             )
-            draw.circle(screen, (255, 255, 255), position, 13)
-            draw.circle(screen, (24, 105, 190), position, 10)
-            label = small_font.render(
+            draw.circle(screen, (255, 255, 255), position, 9)
+            draw.circle(screen, (24, 105, 190), position, 7)
+            drone_font = pygame.font.Font(None, 16)
+            label = drone_font.render(
                 str(drone.drone_id), True, (255, 255, 255)
             )
             screen.blit(
