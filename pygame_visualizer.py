@@ -56,6 +56,7 @@ class PygameVisualizer:
             reset_button,
         ) = self._layout(pygame)
         fullscreen = False
+        windowed_size = (self._width, self._height)
 
         running = True
         while running:
@@ -71,13 +72,13 @@ class PygameVisualizer:
                     elif event.key == pygame.K_F11:
                         fullscreen = not fullscreen
                         if fullscreen:
+                            windowed_size = (self._width, self._height)
                             screen = pygame.display.set_mode(
                                 (0, 0), pygame.FULLSCREEN
                             )
                         else:
                             screen = pygame.display.set_mode(
-                                (self._width, self._height),
-                                pygame.RESIZABLE,
+                                windowed_size, pygame.RESIZABLE
                             )
                         self._width, self._height = screen.get_size()
                         (
