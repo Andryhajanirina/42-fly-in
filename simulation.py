@@ -64,7 +64,7 @@ class DroneSimulation:
 
         def route_score(
             route: list[str],
-        ) -> tuple[int, int, int, tuple[str, ...]]:
+        ) -> tuple[int, int, int, int, tuple[str, ...]]:
             max_delay, total_delay = self._route_delays(
                 route, zone_load, link_load
             )
