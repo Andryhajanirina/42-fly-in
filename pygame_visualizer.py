@@ -310,19 +310,7 @@ class PygameVisualizer:
             position = self._animated_position(
                 drone, simulation, positions, animations, now
             )
-            draw.circle(screen, (255, 255, 255), position, 9)
-            draw.circle(screen, (24, 105, 190), position, 7)
-            drone_font = pygame.font.Font(None, 16)
-            label = drone_font.render(
-                str(drone.drone_id), True, (255, 255, 255)
-            )
-            screen.blit(
-                label,
-                (
-                    position[0] - label.get_width() // 2,
-                    position[1] - label.get_height() // 2,
-                ),
-            )
+            self._draw_drone_icon(pygame, screen, position, drone.drone_id)
 
         self._draw_map_legend(pygame, screen, simulation, area)
 
@@ -470,6 +458,51 @@ class PygameVisualizer:
             lines.append(current)
         return lines or [name]
 
+    def _draw_drone_icon(
+        self,
+        pygame: Any,
+        screen: Any,
+        position: tuple[int, int],
+        drone_id: int | None = None,
+    ) -> None:
+        """Draw a small top-down drone with four propellers."""
+        center_x, center_y = position
+        arm_color = (20, 66, 112)
+        propeller_color = (220, 235, 247)
+        body_color = (24, 105, 190)
+        propeller_offsets = (
+            (-8, -8),
+            (8, -8),
+            (-8, 8),
+            (8, 8),
+        )
+        for offset_x, offset_y in propeller_offsets:
+            propeller = (
+                center_x + offset_x,
+                center_y + offset_y,
+            )
+            pygame.draw.line(
+                screen, arm_color, position, propeller, 3
+            )
+            pygame.draw.circle(
+                screen, (255, 255, 255), propeller, 4
+            )
+            pygame.draw.circle(
+                screen, propeller_color, propeller, 3
+            )
+        pygame.draw.circle(screen, arm_color, position, 6)
+        pygame.draw.circle(screen, body_color, position, 5)
+        if drone_id is not None:
+            font = pygame.font.Font(None, 12)
+            label = font.render(str(drone_id), True, (255, 255, 255))
+            screen.blit(
+                label,
+                (
+                    center_x - label.get_width() // 2,
+                    center_y - label.get_height() // 2,
+                ),
+            )
+
     def _draw_map_legend(
         self,
         pygame: Any,
@@ -477,33 +510,54 @@ class PygameVisualizer:
         simulation: DroneSimulation,
         area: Any,
     ) -> None:
-        """Draw a compact horizontal legend along the bottom of the map."""
+        """Draw a wrapped legend with every distinct zone color."""
         entries = self._legend_entries(pygame, simulation)
         entries.append(((24, 105, 190), "Drone"))
         legend_font = pygame.font.Font(None, 20)
-        item_widths = [
-            24 + legend_font.size(label)[0] + 22
-            for _, label in entries
-        ]
-        total_width = sum(item_widths) + max(0, len(entries) - 1) * 12
-        start_x = max(area.x + 12, area.centerx - total_width // 2)
-        item_y = area.bottom - 42
+        item_gap = 14
+        row_height = 29
+        max_width = area.width - 24
+        rows: list[list[tuple[tuple[int, int, int], str, int]]] = [[]]
+        row_width = 0
+
+        for color, label in entries:
+            item_width = 28 + legend_font.size(label)[0]
+            required_width = item_width + (item_gap if rows[-1] else 0)
+            if row_width + required_width > max_width and rows[-1]:
+                rows.append([])
+                row_width = 0
+                required_width = item_width
+            rows[-1].append((color, label, item_width))
+            row_width += required_width
+
+        total_height = len(rows) * row_height + 12
         background = pygame.Rect(
-            start_x - 12, item_y - 7, total_width + 24, 34
+            area.x + 12,
+            area.bottom - total_height - 10,
+            area.width - 24,
+            total_height,
         )
         pygame.draw.rect(
             screen, (25, 35, 52), background, border_radius=8
         )
-        current_x = start_x
-        for (color, label), item_width in zip(entries, item_widths):
-            pygame.draw.circle(
-                screen, color, (current_x + 7, item_y + 9), 7
-            )
-            self._panel_text(
-                screen, legend_font, label, current_x + 20, item_y,
-                (245, 248, 252)
-            )
-            current_x += item_width + 12
+
+        for row_index, row in enumerate(rows):
+            current_x = background.x + 14
+            item_y = background.y + 7 + row_index * row_height
+            for color, label, item_width in row:
+                if label == "Drone":
+                    self._draw_drone_icon(
+                        pygame, screen, (current_x + 7, item_y + 8)
+                    )
+                else:
+                    pygame.draw.circle(
+                        screen, color, (current_x + 7, item_y + 8), 7
+                    )
+                self._panel_text(
+                    screen, legend_font, label, current_x + 20, item_y,
+                    (245, 248, 252)
+                )
+                current_x += item_width + item_gap
 
     def _positions(
         self, simulation: DroneSimulation, area: Any
@@ -727,18 +781,24 @@ class PygameVisualizer:
     ) -> list[tuple[tuple[int, int, int], str]]:
         """Build legend entries from actual zone types and display colors."""
         entries: list[tuple[tuple[int, int, int], str]] = []
-        seen: set[ZoneType] = set()
+        seen: set[tuple[ZoneType, str | None]] = set()
         for zone in simulation.graph.zones.values():
-            if zone.zone_type in seen:
+            key = (zone.zone_type, zone.color)
+            if key in seen:
                 continue
-            seen.add(zone.zone_type)
+            seen.add(key)
             type_label = {
                 ZoneType.NORMAL: "Normal",
                 ZoneType.BLOCKED: "Blocked",
                 ZoneType.RESTRICTED: "Restricted",
                 ZoneType.PRIORITY: "Priority",
             }[zone.zone_type]
-            entries.append((self._zone_color(pygame, zone), type_label))
+            label = (
+                type_label
+                if zone.color is None
+                else f"{type_label} ({zone.color})"
+            )
+            entries.append((self._zone_color(pygame, zone), label))
         return entries
 
     def _button(
