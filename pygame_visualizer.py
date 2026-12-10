@@ -448,7 +448,7 @@ class PygameVisualizer:
     def _legend_entries(
         self, pygame: Any, simulation: DroneSimulation
     ) -> list[tuple[tuple[int, int, int], str]]:
-        """Build legend entries from the actual zone types and display colors."""
+        """Build legend entries from actual zone types and display colors."""
         entries: list[tuple[tuple[int, int, int], str]] = []
         seen: set[tuple[ZoneType, tuple[int, int, int]]] = set()
         for zone in simulation.graph.zones.values():
