@@ -167,14 +167,29 @@ class PygameVisualizer:
             first = positions[connection.first]
             second = positions[connection.second]
             draw.line(screen, (154, 166, 181), first, second, 5)
+            dx = second[0] - first[0]
+            dy = second[1] - first[1]
+            length = max(1.0, (dx * dx + dy * dy) ** 0.5)
+            offset_x = round(-dy / length * 17)
+            offset_y = round(dx / length * 17)
             midpoint = (
-                (first[0] + second[0]) // 2,
-                (first[1] + second[1]) // 2,
+                (first[0] + second[0]) // 2 + offset_x,
+                (first[1] + second[1]) // 2 + offset_y,
             )
-            capacity = small_font.render(
-                str(connection.max_link_capacity), True, (76, 88, 104)
+            cost_label = small_font.render(
+                str(connection.max_link_capacity), True, (55, 68, 84)
             )
-            screen.blit(capacity, (midpoint[0] + 5, midpoint[1] + 5))
+            cost_rectangle = cost_label.get_rect(
+                center=midpoint
+            ).inflate(8, 4)
+            draw.rect(
+                screen, (255, 255, 255), cost_rectangle, border_radius=4
+            )
+            draw.rect(
+                screen, (190, 199, 210), cost_rectangle, 1,
+                border_radius=4,
+            )
+            screen.blit(cost_label, cost_label.get_rect(center=midpoint))
 
         for zone in simulation.graph.zones.values():
             position = positions[zone.name]
@@ -184,14 +199,21 @@ class PygameVisualizer:
             draw.circle(screen, (42, 53, 70), position, 25, 2)
             if zone.max_drones < 999 and not zone.is_start and not zone.is_end:
                 capacity = small_font.render(
-                    f"cap. {zone.max_drones}", True, (70, 80, 95)
+                    f"C{zone.max_drones}", True, (55, 68, 84)
+                )
+                capacity_rectangle = capacity.get_rect(
+                    center=(position[0] + 22, position[1] - 22)
+                ).inflate(8, 4)
+                draw.rect(
+                    screen, (255, 255, 255), capacity_rectangle,
+                    border_radius=5
+                )
+                draw.rect(
+                    screen, (190, 199, 210), capacity_rectangle, 1,
+                    border_radius=5
                 )
                 screen.blit(
-                    capacity,
-                    (
-                        position[0] - capacity.get_width() // 2,
-                        position[1] - 43,
-                    ),
+                    capacity, capacity.get_rect(center=capacity_rectangle.center)
                 )
 
         label_rectangles = self._zone_label_rectangles(
@@ -242,14 +264,14 @@ class PygameVisualizer:
                 continue
             position = positions[zone.name]
             capacity = font.render(
-                f"cap. {zone.max_drones}", True, (70, 80, 95)
+                f"C{zone.max_drones}", True, (55, 68, 84)
             )
             obstacles.append(
                 pygame.Rect(
-                    position[0] - capacity.get_width() // 2,
-                    position[1] - 43,
-                    capacity.get_width(),
-                    capacity.get_height(),
+                    position[0] + 22 - capacity.get_width() // 2 - 4,
+                    position[1] - 22 - capacity.get_height() // 2 - 2,
+                    capacity.get_width() + 8,
+                    capacity.get_height() + 4,
                 )
             )
 
