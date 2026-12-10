@@ -180,7 +180,10 @@ class PygameVisualizer:
         pygame.quit()
 
     def _layout(self, pygame: Any) -> tuple[Any, Any, Any, Any, Any]:
-        """Recalculate map, panel, and control bounds for the current window."""
+        """Recalculate map, panel, and control bounds.
+
+        Layout follows the current window dimensions.
+        """
         self._panel_width = min(290, max(240, self._width // 3))
         map_rect = pygame.Rect(
             0, 0, self._width - self._panel_width, self._height
