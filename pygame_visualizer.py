@@ -18,6 +18,7 @@ class PygameVisualizer:
         self._height = height
         self._panel_width = 290
         self._step_interval = 0.7
+        self._animation_duration = 0.55
 
     def run(
         self, simulation_factory: Callable[[], DroneSimulation]
@@ -40,6 +41,9 @@ class PygameVisualizer:
         simulation = simulation_factory()
         playing = False
         last_step = 0.0
+        animations: dict[
+            int, tuple[tuple[int, int], tuple[int, int], float]
+        ] = {}
         message = "Ready to simulate"
 
         map_rect = pygame.Rect(
@@ -70,12 +74,15 @@ class PygameVisualizer:
                     elif event.key == pygame.K_SPACE:
                         playing = not playing and not simulation.is_complete
                     elif event.key == pygame.K_n:
-                        if not simulation.is_complete:
-                            simulation.step()
+                        if not simulation.is_complete and not animations:
+                            self._advance_simulation(
+                                simulation, map_rect, animations, now
+                            )
                             message = "Advanced one turn"
                     elif event.key == pygame.K_r:
                         simulation = simulation_factory()
                         playing = False
+                        animations.clear()
                         message = "Simulation reset"
                 elif event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1:
@@ -83,21 +90,31 @@ class PygameVisualizer:
                             playing = (
                                 not playing and not simulation.is_complete
                             )
+                            last_step = now
                         elif step_button.collidepoint(event.pos):
-                            if not simulation.is_complete:
-                                simulation.step()
+                            if not simulation.is_complete and not animations:
+                                self._advance_simulation(
+                                    simulation, map_rect, animations, now
+                                )
                                 message = "Advanced one turn"
+                            elif animations:
+                                message = "Wait for the current animation"
                         elif reset_button.collidepoint(event.pos):
                             simulation = simulation_factory()
                             playing = False
+                            animations.clear()
                             message = "Simulation reset"
 
+            self._remove_finished_animations(animations, now)
             if (
                 playing
+                and not animations
                 and not simulation.is_complete
                 and now - last_step >= self._step_interval
             ):
-                simulation.step()
+                self._advance_simulation(
+                    simulation, map_rect, animations, now
+                )
                 last_step = now
                 message = "All drones delivered" if (
                     simulation.is_complete
@@ -109,7 +126,8 @@ class PygameVisualizer:
 
             screen.fill((242, 245, 249))
             self._draw_map(
-                pygame, screen, simulation, map_rect, font, small_font
+                pygame, screen, simulation, map_rect, font, small_font,
+                animations, now,
             )
             pygame.draw.rect(screen, (25, 35, 52), panel_rect)
             self._draw_panel(
@@ -137,8 +155,12 @@ class PygameVisualizer:
         area: Any,
         font: Any,
         small_font: Any,
+        animations: dict[
+            int, tuple[tuple[int, int], tuple[int, int], float]
+        ],
+        now: float,
     ) -> None:
-        """Draw connections, zones, and drone positions."""
+        """Draw connections, zones, and animated drone positions."""
         draw = pygame.draw
         positions = self._positions(simulation, area)
         for connection in simulation.graph.connections:
@@ -178,7 +200,9 @@ class PygameVisualizer:
                 )
 
         for drone in simulation.drones:
-            position = self._drone_position(drone, simulation, positions)
+            position = self._animated_position(
+                drone, simulation, positions, animations, now
+            )
             draw.circle(screen, (255, 255, 255), position, 13)
             draw.circle(screen, (24, 105, 190), position, 10)
             label = small_font.render(
@@ -216,6 +240,89 @@ class PygameVisualizer:
             )
             for name, zone in zones.items()
         }
+
+    def _advance_simulation(
+        self,
+        simulation: DroneSimulation,
+        area: Any,
+        animations: dict[
+            int, tuple[tuple[int, int], tuple[int, int], float]
+        ],
+        now: float,
+    ) -> None:
+        """Advance one logical turn and record visual movement paths."""
+        positions = self._positions(simulation, area)
+        starts = {
+            drone.drone_id: self._drone_position(
+                drone, simulation, positions
+            )
+            for drone in simulation.drones
+        }
+        simulation.step()
+        for drone in simulation.drones:
+            start = starts[drone.drone_id]
+            if (
+                drone.transit_connection is not None
+                and drone.transit_destination is not None
+            ):
+                connection = next(
+                    (
+                        item for item in simulation.graph.connections
+                        if item.name == drone.transit_connection
+                    ),
+                    None,
+                )
+                if connection is None:
+                    continue
+                first = positions[connection.first]
+                second = positions[connection.second]
+                end = (
+                    (first[0] + second[0]) // 2,
+                    (first[1] + second[1]) // 2,
+                )
+            else:
+                end = positions[drone.current_zone]
+            if start != end:
+                animations[drone.drone_id] = (start, end, now)
+
+    def _remove_finished_animations(
+        self,
+        animations: dict[
+            int, tuple[tuple[int, int], tuple[int, int], float]
+        ],
+        now: float,
+    ) -> None:
+        """Remove animations that have reached their destination."""
+        finished = [
+            drone_id
+            for drone_id, (_, _, started) in animations.items()
+            if now - started >= self._animation_duration
+        ]
+        for drone_id in finished:
+            del animations[drone_id]
+
+    def _animated_position(
+        self,
+        drone: Drone,
+        simulation: DroneSimulation,
+        positions: dict[str, tuple[int, int]],
+        animations: dict[
+            int, tuple[tuple[int, int], tuple[int, int], float]
+        ],
+        now: float,
+    ) -> tuple[int, int]:
+        """Interpolate a drone position between two map coordinates."""
+        animation = animations.get(drone.drone_id)
+        if animation is None:
+            return self._drone_position(drone, simulation, positions)
+        start, end, started = animation
+        progress = min(
+            1.0, max(0.0, (now - started) / self._animation_duration)
+        )
+        return (
+            round(start[0] + (end[0] - start[0]) * progress),
+            round(start[1] + (end[1] - start[1]) * progress),
+        )
 
     def _drone_position(
         self,
