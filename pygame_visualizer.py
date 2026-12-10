@@ -12,7 +12,7 @@ from simulation import DroneSimulation
 class PygameVisualizer:
     """Display a simulation map and animate its drones turn by turn."""
 
-    def __init__(self, width: int = 1180, height: int = 760) -> None:
+    def __init__(self, width: int = 1360, height: int = 850) -> None:
         """Configure the application window dimensions."""
         self._width = width
         self._height = height
@@ -198,7 +198,8 @@ class PygameVisualizer:
             pygame, simulation, positions, area, small_font
         )
         for zone_name, rectangle in label_rectangles.items():
-            label = small_font.render(zone_name, True, (35, 45, 60))
+            display_name = self._display_zone_name(zone_name)
+            label = small_font.render(display_name, True, (35, 45, 60))
             draw.rect(screen, (242, 245, 249), rectangle, border_radius=4)
             draw.rect(screen, (205, 213, 224), rectangle, 1, border_radius=4)
             screen.blit(label, rectangle.topleft)
@@ -264,7 +265,8 @@ class PygameVisualizer:
 
         for name in ordered_names:
             position = positions[name]
-            rendered = font.render(name, True, (35, 45, 60))
+            display_name = self._display_zone_name(name)
+            rendered = font.render(display_name, True, (35, 45, 60))
             width = rendered.get_width() + 10
             height = rendered.get_height() + 4
             center_x, center_y = position
@@ -305,6 +307,22 @@ class PygameVisualizer:
                 label_obstacles.append(best_rectangle)
 
         return placed
+
+    def _display_zone_name(self, name: str) -> str:
+        """Return a compact display label without changing the zone identifier."""
+        aliases = (
+            ("waiting_area", "Wait"),
+            ("restricted_tunnel", "Tunnel"),
+            ("priority_bypass", "Bypass"),
+            ("final_bottleneck", "Final"),
+            ("convergence", "Merge"),
+            ("exit_point", "Exit"),
+        )
+        for prefix, short_name in aliases:
+            if name.startswith(prefix):
+                suffix = name[len(prefix):]
+                return f"{short_name} {suffix}".strip()
+        return name.replace("_", " ").title()
 
     def _positions(
         self, simulation: DroneSimulation, area: Any
