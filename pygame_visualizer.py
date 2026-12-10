@@ -427,15 +427,10 @@ class PygameVisualizer:
         self._panel_text(
             screen, font, "Legend", panel_x + 24, 475, (255, 255, 255)
         )
-        legend = [
-            ((117, 177, 219), "Normal zone"),
-            ((82, 88, 98), "Blocked zone"),
-            ((239, 173, 71), "Restricted zone"),
-            ((92, 178, 125), "Priority zone"),
-            ((24, 105, 190), "Drone"),
-        ]
+        legend = self._legend_entries(pygame, simulation)
+        legend.append(((24, 105, 190), "Drone"))
         for index, (color, label) in enumerate(legend):
-            y = 510 + index * 32
+            y = 510 + index * 27
             pygame.draw.circle(screen, color, (panel_x + 35, y + 7), 8)
             self._panel_text(
                 screen, small_font, label, panel_x + 55, y, (218, 227, 238)
@@ -449,6 +444,28 @@ class PygameVisualizer:
             screen, small_font, "R: reset   ESC: quit", panel_x + 24,
             self._height - 42, (170, 187, 207)
         )
+
+    def _legend_entries(
+        self, pygame: Any, simulation: DroneSimulation
+    ) -> list[tuple[tuple[int, int, int], str]]:
+        """Build legend entries from the actual zone types and display colors."""
+        entries: list[tuple[tuple[int, int, int], str]] = []
+        seen: set[tuple[ZoneType, tuple[int, int, int]]] = set()
+        for zone in simulation.graph.zones.values():
+            color = self._zone_color(pygame, zone)
+            key = (zone.zone_type, color)
+            if key in seen:
+                continue
+            seen.add(key)
+            type_label = {
+                ZoneType.NORMAL: "Normal",
+                ZoneType.BLOCKED: "Blocked",
+                ZoneType.RESTRICTED: "Restricted",
+                ZoneType.PRIORITY: "Priority",
+            }[zone.zone_type]
+            color_label = zone.color or "default color"
+            entries.append((color, f"{type_label} ({color_label})"))
+        return entries
 
     def _button(
         self,
