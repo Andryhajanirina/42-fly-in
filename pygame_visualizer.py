@@ -170,8 +170,11 @@ class PygameVisualizer:
             dx = second[0] - first[0]
             dy = second[1] - first[1]
             length = max(1.0, (dx * dx + dy * dy) ** 0.5)
-            offset_x = round(-dy / length * 17)
-            offset_y = round(dx / length * 17)
+            edge_label_offset = (
+                23 if len(simulation.graph.zones) > 40 else 17
+            )
+            offset_x = round(-dy / length * edge_label_offset)
+            offset_y = round(dx / length * edge_label_offset)
             midpoint = (
                 (first[0] + second[0]) // 2 + offset_x,
                 (first[1] + second[1]) // 2 + offset_y,
@@ -204,7 +207,7 @@ class PygameVisualizer:
                 capacity = small_font.render(
                     f"C{zone.max_drones}", True, (55, 68, 84)
                 )
-                badge_offset = max(14, node_radius - 3)
+                badge_offset = max(12, node_radius - 2)
                 capacity_rectangle = capacity.get_rect(
                     center=(
                         position[0] + badge_offset,
@@ -311,7 +314,7 @@ class PygameVisualizer:
             width = rendered.get_width() + 10
             height = rendered.get_height() + 4
             center_x, center_y = position
-            label_offset = node_radius + 8
+            label_offset = node_radius + 10
             candidates = [
                 (center_x - width // 2, center_y + label_offset),
                 (
@@ -374,7 +377,7 @@ class PygameVisualizer:
 
     def _node_radius(self, simulation: DroneSimulation) -> int:
         """Reduce node size on dense maps to preserve visible separation."""
-        return 17 if len(simulation.graph.zones) > 40 else 25
+        return 14 if len(simulation.graph.zones) > 40 else 25
 
     def _display_zone_name(self, name: str) -> str:
         """Return a compact label without changing the zone identifier."""
@@ -427,7 +430,7 @@ class PygameVisualizer:
         ys = [zone.y for zone in zones.values()]
         min_x, max_x = min(xs), max(xs)
         min_y, max_y = min(ys), max(ys)
-        padding = 90
+        padding = 45 if len(zones) > 40 else 90
         usable_width = max(1, area.width - 2 * padding)
         usable_height = max(1, area.height - 2 * padding)
         span_x = max(1, max_x - min_x)
