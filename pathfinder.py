@@ -16,38 +16,38 @@ class PathFinder:
         self._graph = graph
 
     def find_route(self, start: str, end: str) -> list[str]:
-        """Renvoie le meilleur itinéraire entre deux zones.
+        """Return the best route between two zones.
 
         Args:
-            start: Nom de la zone de départ.
-            end: Nom de la zone d'arrivée.
+            start: Name of the starting zone.
+            end: Name of the destination zone.
 
         Returns:
-            Le chemin de coût minimal. Les zones prioritaires départagent
-            les chemins de même coût.
+            The minimum-cost path. Priority zones break ties between paths
+            with equal cost.
 
         Raises:
-            ValueError: Si une zone est inconnue, bloquée ou inaccessible.
+            ValueError: If a zone is unknown, blocked, or unreachable.
         """
         return self.find_routes(start, end, max_routes=1)[0]
 
     def find_routes(
         self, start: str, end: str, max_routes: int = 8
     ) -> list[list[str]]:
-        """Recherche plusieurs itinéraires simples classés par coût.
+        """Find multiple simple routes ordered by cost.
 
         Args:
-            start: Nom de la zone de départ.
-            end: Nom de la zone d'arrivée.
-            max_routes: Nombre maximal d'itinéraires à renvoyer.
+            start: Name of the starting zone.
+            end: Name of the destination zone.
+            max_routes: Maximum number of routes to return.
 
         Returns:
-            Une liste de chemins distincts, chacun représenté par une liste
-            ordonnée de noms de zones.
+            A list of distinct paths, each represented by an ordered list
+            of zone names.
 
         Raises:
-            ValueError: Si max_routes est invalide, si une zone est inconnue
-                ou bloquée, ou si aucun chemin n'existe.
+            ValueError: If max_routes is invalid, a zone is unknown or
+                blocked, or no path exists.
         """
         if max_routes <= 0:
             raise ValueError("max_routes must be a positive integer")
