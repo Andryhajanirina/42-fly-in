@@ -1,4 +1,4 @@
-"""Mise en forme des informations de simulation dans le terminal."""
+"""Format simulation information for terminal output."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from models import Zone
 
 
 class TerminalVisualizer:
-    """Formate les zones et les déplacements pour une sortie lisible."""
+    """Format zones and movements for readable terminal output."""
 
     _RESET = "\033[0m"
     _BOLD_CYAN = "\033[1;36m"
@@ -18,13 +18,12 @@ class TerminalVisualizer:
     _CYAN = "\033[36m"
 
     def __init__(self, use_color: bool | None = None) -> None:
-        """Configure l'utilisation des couleurs ANSI.
+        """Configure whether ANSI colors are used.
 
         Args:
-            use_color: Force l'activation ou la désactivation des couleurs.
-                Si la valeur est None, les couleurs sont activées uniquement
-                lorsque la sortie standard est un terminal et que NO_COLOR
-                n'est pas défini dans l'environnement.
+            use_color: Force colors on or off. If None, colors are enabled
+                only when standard output is a terminal and NO_COLOR is not
+                set in the environment.
         """
         if use_color is None:
             self._use_color = (
@@ -34,13 +33,13 @@ class TerminalVisualizer:
             self._use_color = use_color
 
     def render_zone(self, zone: Zone) -> str:
-        """Formate le nom et les coordonnées d'une zone.
+        """Format a zone's name and coordinates.
 
         Args:
-            zone: Zone du réseau à représenter.
+            zone: Network zone to display.
 
         Returns:
-            Nom et coordonnées de la zone, éventuellement colorés.
+            The zone name and coordinates, optionally with color codes.
         """
         label = f"{zone.name} ({zone.x}, {zone.y})"
         if not self._use_color:
@@ -48,19 +47,19 @@ class TerminalVisualizer:
         return f"{self._CYAN}{label}{self._RESET}"
 
     def render_turn(self, turn_number: int, movements: list[str]) -> str:
-        """Formate les déplacements effectués pendant un tour.
+        """Format the movements completed during a simulation turn.
 
-        Les identifiants des drones sont affichés en cyan, les destinations
-        ordinaires en vert et les traversées de connexions restreintes en
-        jaune. Le texte reste strictement dépourvu de codes ANSI lorsque les
-        couleurs sont désactivées, afin de préserver les sorties scriptables.
+        Drone identifiers are displayed in cyan, normal destinations in
+        green, and restricted-link crossings in yellow. No ANSI escape
+        sequences are included when colors are disabled, keeping output
+        safe for scripts and redirected command output.
 
         Args:
-            turn_number: Numéro du tour qui vient de se terminer.
-            movements: Déplacements produits par l'ordonnanceur.
+            turn_number: Number of the turn that just finished.
+            movements: Movements produced by the scheduler.
 
         Returns:
-            Une ligne contenant les déplacements du tour.
+            A single line containing the turn's movements.
         """
         if not self._use_color:
             return " ".join(movements)
