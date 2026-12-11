@@ -44,7 +44,7 @@ jobs:
             local turns
 
             output="$(timeout 60s make -s run ARGS="$map_file")"
-            turns="$(printf '%s\\n' "$output" | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')'
+            turns="$(awk 'NF { count++ } END { print count + 0 }' <<< "$output")"
             echo "$map_file: $turns turns (maximum: $maximum_turns)"
 
             if [ "$turns" -gt "$maximum_turns" ]; then
