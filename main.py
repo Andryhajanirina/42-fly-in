@@ -1,4 +1,4 @@
-"""Point d'entrée en ligne de commande de la simulation Fly-in."""
+"""Command-line entry point for the Fly-in simulation."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ from visualizer import TerminalVisualizer
 
 
 class FlyInApplication:
-    """Configure et exécute l'application en mode terminal ou graphique."""
+    """Configure and run the application in terminal or graphical mode."""
 
     def __init__(self) -> None:
-        """Initialise les options acceptées par la ligne de commande."""
+        """Initialize the command-line arguments accepted by the application."""
         self._parser = argparse.ArgumentParser(
             description=(
                 "Simule le déplacement de drones dans un réseau de zones."
@@ -35,17 +35,17 @@ class FlyInApplication:
         )
 
     def _create_simulation(self, map_file: Path) -> DroneSimulation:
-        """Charge une carte et construit une nouvelle simulation.
+        """Load a map and create a new simulation.
 
         Args:
-            map_file: Chemin du fichier décrivant le réseau de zones.
+            map_file: Path to the file describing the zone network.
 
         Returns:
-            Une simulation initialisée avec la flotte et l'ordonnanceur.
+            An initialized simulation with its drone fleet and scheduler.
 
         Raises:
-            MapParsingError: Si le fichier est absent ou sa syntaxe invalide.
-            SimulationError: Si aucun itinéraire exploitable ne peut être créé.
+            MapParsingError: If the file is missing or its syntax is invalid.
+            SimulationError: If no usable route can be created.
         """
         drone_count, graph, start, end = MapParser().parse_file(map_file)
         return DroneSimulation(
@@ -53,13 +53,13 @@ class FlyInApplication:
         )
 
     def run(self, arguments: list[str] | None = None) -> int:
-        """Exécute le mode demandé et renvoie le code de sortie.
+        """Run the selected mode and return the process exit code.
 
         Args:
-            arguments: Arguments CLI facultatifs. None utilise sys.argv.
+            arguments: Optional CLI arguments. If None, sys.argv is used.
 
         Returns:
-            0 si l'exécution réussit, 1 si une erreur survient.
+            0 if execution succeeds, or 1 if an error occurs.
         """
         parsed = self._parser.parse_args(arguments)
 
@@ -96,10 +96,10 @@ class FlyInApplication:
 
 
 def main() -> int:
-    """Démarre l'application.
+    """Start the application.
 
     Returns:
-        Le code de sortie de l'application.
+        The application exit code.
     """
     return FlyInApplication().run()
 
