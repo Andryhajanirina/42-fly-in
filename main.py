@@ -17,8 +17,7 @@ class FlyInApplication:
     """Configure and run the application in terminal or graphical mode."""
 
     def __init__(self) -> None:
-        """Initialize the command-line arguments accepted by the
-        application."""
+        """Initialize the CLI argument parser."""
         self._parser = argparse.ArgumentParser(
             description="Simulate drone movement through a network of zones.",
         )
