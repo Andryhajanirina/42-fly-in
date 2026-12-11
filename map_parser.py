@@ -25,18 +25,18 @@ class MapParser:
     """Parse and validate the textual zone-network format."""
 
     def parse_file(self, file_path: Path) -> tuple[int, ZoneGraph, str, str]:
-        """Lit une carte et construit le graphe correspondant.
+        """Read a map file and build its corresponding graph.
 
         Args:
-            file_path: Chemin du fichier de carte à analyser.
+            file_path: Path to the map file to parse.
 
         Returns:
-            Un tuple contenant le nombre de drones, le graphe, le nom du
-            départ et le nom de l'arrivée.
+            A tuple containing the drone count, graph, start-zone name,
+            and end-zone name.
 
         Raises:
-            MapParsingError: Si le fichier est illisible ou contient une
-                déclaration absente, invalide ou contradictoire.
+            MapParsingError: If the file cannot be read or contains a
+                missing, invalid, or conflicting declaration.
         """
         try:
             lines = file_path.read_text(encoding="utf-8").splitlines()
@@ -170,19 +170,19 @@ class MapParser:
         line_number: int,
         allowed: set[str],
     ) -> dict[str, str]:
-        """Analyse les attributs déclarés entre crochets.
+        """Parse the attributes declared inside brackets.
 
         Args:
-            raw_attributes: Contenu brut entre crochets, ou None.
-            line_number: Numéro de ligne utilisé dans les messages d'erreur.
-            allowed: Ensemble des noms d'attributs autorisés.
+            raw_attributes: Raw bracketed content, or None.
+            line_number: Line number used in error messages.
+            allowed: Set of permitted attribute names.
 
         Returns:
-            Dictionnaire associant chaque nom d'attribut à sa valeur texte.
+            Dictionary mapping each attribute name to its text value.
 
         Raises:
-            MapParsingError: Si la syntaxe est mal formée, si un attribut
-                n'est pas autorisé ou s'il est déclaré plusieurs fois.
+            MapParsingError: If the syntax is malformed, an attribute is
+                unsupported, or an attribute is declared more than once.
         """
         if raw_attributes is None or not raw_attributes.strip():
             return {}
@@ -214,18 +214,18 @@ class MapParser:
     def _positive_integer(
         self, value: str, attribute: str, line_number: int
     ) -> int:
-        """Convertit une valeur d'attribut en entier strictement positif.
+        """Convert an attribute value to a strictly positive integer.
 
         Args:
-            value: Valeur texte à convertir.
-            attribute: Nom de l'attribut, utilisé dans le message d'erreur.
-            line_number: Numéro de ligne de la déclaration.
+            value: Text value to convert.
+            attribute: Attribute name used in the error message.
+            line_number: Line number of the declaration.
 
         Returns:
-            La capacité convertie en entier.
+            The converted capacity value.
 
         Raises:
-            MapParsingError: Si la valeur n'est pas un entier positif.
+            MapParsingError: If the value is not a positive integer.
         """
         if not value.isdigit() or int(value) <= 0:
             message = f"{attribute} must be a positive integer"
