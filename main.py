@@ -17,22 +17,19 @@ class FlyInApplication:
     """Configure and run the application in terminal or graphical mode."""
 
     def __init__(self) -> None:
-        """Initialize the command-line arguments accepted by the
-        application."""
+        """Initialize the command-line arguments accepted by the application."""
         self._parser = argparse.ArgumentParser(
-            description=(
-                "Simule le déplacement de drones dans un réseau de zones."
-            ),
+            description="Simulate drone movement through a network of zones.",
         )
         self._parser.add_argument(
             "map_file",
             type=Path,
-            help="Chemin vers le fichier de carte à simuler.",
+            help="Path to the map file to simulate.",
         )
         self._parser.add_argument(
             "--gui",
             action="store_true",
-            help="Affiche la simulation animée dans une fenêtre Pygame.",
+            help="Display the animated simulation in a Pygame window.",
         )
 
     def _create_simulation(self, map_file: Path) -> DroneSimulation:
