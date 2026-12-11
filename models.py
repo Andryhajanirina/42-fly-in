@@ -35,14 +35,13 @@ class Zone:
         return 2 if self.zone_type is ZoneType.RESTRICTED else 1
 
     def has_capacity_for(self, incoming: int = 1) -> bool:
-        """Indique si la zone peut accueillir des drones supplémentaires.
+        """Check whether the zone can accept additional drones.
 
         Args:
-            incoming: Nombre de drones qui souhaitent entrer dans la zone.
+            incoming: Number of drones requesting entry into the zone.
 
         Returns:
-            True si la capacité suffit, ou si la zone est le départ
-            ou l'arrivée.
+            True if capacity is sufficient or the zone is the start or end.
         """
         return self.is_start or self.is_end or (
             len(self.occupants) + incoming <= self.max_drones
