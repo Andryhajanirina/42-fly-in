@@ -22,7 +22,7 @@ class TerminalVisualizerTests(unittest.TestCase):
         self.assertEqual(rendered, "D1-middle D2-gate_a-gate_b")
         self.assertNotIn("\033[", rendered)
 
-    def test_colored_output_distinguishes_drones_and_destinations(self) -> None:
+    def test_colored_output_uses_distinct_semantic_colors(self) -> None:
         """Les drones, zones et traversées restreintes ont des couleurs."""
         visualizer = TerminalVisualizer(use_color=True)
 
