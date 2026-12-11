@@ -67,19 +67,21 @@ class FlyInApplication:
             if parsed.gui:
                 from pygame_visualizer import PygameVisualizer
 
-                visualizer = PygameVisualizer()
-                visualizer.run(
+                pygame_visualizer = PygameVisualizer()
+                pygame_visualizer.run(
                     lambda: self._create_simulation(parsed.map_file)
                 )
             else:
                 simulation = self._create_simulation(parsed.map_file)
-                visualizer = TerminalVisualizer()
+                terminal_visualizer = TerminalVisualizer()
                 for turn_number, movements in enumerate(
                     simulation.run(), start=1
                 ):
                     if movements:
                         print(
-                            visualizer.render_turn(turn_number, movements)
+                            terminal_visualizer.render_turn(
+                                turn_number, movements
+                            )
                         )
         except (
             MapParsingError,
