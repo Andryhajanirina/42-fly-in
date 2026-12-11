@@ -22,18 +22,18 @@ class DroneSimulation:
         end: str,
         scheduler: TurnScheduler,
     ) -> None:
-        """Initialise le réseau, les itinéraires et la flotte de drones.
+        """Initialize the network, routes, and drone fleet.
 
         Args:
-            graph: Graphe contenant les zones et les connexions de la carte.
-            drone_count: Nombre de drones à faire circuler.
-            start: Nom de la zone de départ.
-            end: Nom de la zone d'arrivée.
-            scheduler: Ordonnanceur qui applique les règles de déplacement.
+            graph: Graph containing the map zones and connections.
+            drone_count: Number of drones to route through the network.
+            start: Name of the starting zone.
+            end: Name of the destination zone.
+            scheduler: Scheduler that applies movement rules.
 
         Raises:
-            ValueError: Si le nombre de drones n'est pas strictement positif.
-            SimulationError: Si aucun itinéraire valide ne peut être trouvé.
+            ValueError: If the drone count is not strictly positive.
+            SimulationError: If no valid route can be found.
         """
         if drone_count <= 0:
             raise ValueError("drone_count must be a positive integer")
@@ -71,15 +71,14 @@ class DroneSimulation:
     def _distribute_routes(
         self, routes: list[list[str]], drone_count: int
     ) -> dict[int, list[str]]:
-        """Attribue un itinéraire à chaque drone puis affine la répartition.
+        """Assign a route to each drone, then refine the distribution.
 
         Args:
-            routes: Itinéraires candidats trouvés par le chercheur de chemins.
-            drone_count: Nombre de drones à répartir.
+            routes: Candidate routes found by the pathfinder.
+            drone_count: Number of drones to assign routes to.
 
         Returns:
-            Dictionnaire associant chaque identifiant de drone à son
-            itinéraire.
+            Dictionary mapping each drone identifier to its assigned route.
         """
         zone_load: dict[str, int] = {}
         link_load: dict[tuple[str, str], int] = {}
@@ -117,19 +116,19 @@ class DroneSimulation:
         assignments: dict[int, list[str]],
         routes: list[list[str]],
     ) -> dict[int, list[str]]:
-        """Réduit la durée totale de livraison par amélioration locale.
+        """Reduce the fleet completion time through local optimization.
 
-        Chaque attribution candidate est évaluée avec une copie du graphe et
-        de l'ordonnanceur réels. Une modification n'est conservée que si elle
-        améliore strictement le score de la flotte.
+        Each candidate assignment is evaluated using copies of the actual
+        graph and scheduler. A change is kept only if it strictly improves
+        the fleet score.
 
         Args:
-            assignments: Attribution initiale des itinéraires par drone.
-            routes: Liste des itinéraires candidats disponibles.
+            assignments: Initial route assignment for each drone.
+            routes: List of available candidate routes.
 
         Returns:
-            Nouvelle attribution, au moins aussi bonne que l'attribution
-            initiale selon le score de simulation.
+            An assignment that scores at least as well as the initial
+            assignment in the simulation.
         """
         best_assignments = {
             drone_id: list(route)
@@ -171,15 +170,15 @@ class DroneSimulation:
     def _evaluate_assignment(
         self, assignments: dict[int, list[str]]
     ) -> tuple[int, int]:
-        """Simule une attribution et calcule son score de livraison.
+        """Simulate a route assignment and calculate its delivery score.
 
         Args:
-            assignments: Itinéraire choisi pour chaque drone.
+            assignments: Selected route for each drone.
 
         Returns:
-            Tuple contenant le tour de livraison du dernier drone et la somme
-            des tours d'arrivée individuels. Une pénalité est renvoyée si la
-            simulation se bloque ou dépasse la limite interne.
+            A tuple containing the final drone delivery turn and the sum
+            of individual arrival turns. A penalty is returned if the
+            simulation stalls or exceeds the internal turn limit.
         """
         graph, scheduler = deepcopy((self._graph, self._scheduler))
         drones = [
@@ -216,13 +215,13 @@ class DroneSimulation:
         return (turn_count, sum(completion_times.values()))
 
     def _route_cost(self, route: list[str]) -> int:
-        """Calcule le coût total d'entrée des zones d'un itinéraire.
+        """Calculate the total entry cost of the zones along a route.
 
         Args:
-            route: Suite ordonnée des noms de zones, départ inclus.
+            route: Ordered sequence of zone names, including the start.
 
         Returns:
-            Somme des coûts de déplacement des zones après le départ.
+            Sum of the movement costs for all zones after the start.
         """
         return sum(
             self._graph.zones[zone_name].movement_cost
@@ -235,15 +234,15 @@ class DroneSimulation:
         zone_load: dict[str, int],
         link_load: dict[tuple[str, str], int],
     ) -> tuple[int, int]:
-        """Estime l'attente due à la charge des zones et des connexions.
+        """Estimate waiting time caused by zone and connection load.
 
         Args:
-            route: Itinéraire dont la charge doit être estimée.
-            zone_load: Nombre de drones déjà affectés à chaque zone.
-            link_load: Nombre de drones déjà affectés à chaque connexion.
+            route: Route whose load must be estimated.
+            zone_load: Number of drones already assigned to each zone.
+            link_load: Number of drones already assigned to each connection.
 
         Returns:
-            Tuple contenant le délai estimé maximal et le total des délais.
+            Tuple containing the estimated maximum delay and total delay.
         """
         max_delay = 0
         total_delay = 0
@@ -286,14 +285,14 @@ class DroneSimulation:
         return all(drone.delivered for drone in self._drones)
 
     def step(self) -> list[str]:
-        """Fait avancer la simulation d'un tour.
+        """Advance the simulation by one turn.
 
         Returns:
-            Liste des déplacements effectués pendant le tour.
+            List of movements completed during the turn.
 
         Raises:
-            SimulationError: Si aucun déplacement n'est possible alors que
-                des drones ne sont pas encore arrivés.
+            SimulationError: If no movement is possible while drones
+                are still undelivered.
         """
         if self.is_complete:
             return []
@@ -316,14 +315,14 @@ class DroneSimulation:
         return movements
 
     def run(self) -> list[list[str]]:
-        """Exécute les tours jusqu'à la livraison de toute la flotte.
+        """Run turns until the entire fleet has been delivered.
 
         Returns:
-            Liste des déplacements, avec une entrée par tour exécuté.
+            List of movement lists, with one entry for each executed turn.
 
         Raises:
-            SimulationError: Si la simulation ne peut plus faire progresser
-                les drones alors que certains restent à livrer.
+            SimulationError: If the simulation can no longer make progress
+                while some drones remain undelivered.
         """
         turns: list[list[str]] = []
         while not self.is_complete:
