@@ -90,6 +90,28 @@ class DroneSimulationTests(unittest.TestCase):
         self.assertEqual(simulation.turn_count, 2)
         self.assertTrue(simulation.is_complete)
 
+    def test_assignment_evaluation_uses_the_real_scheduler(self) -> None:
+        self.add_zone("start", is_start=True)
+        self.add_zone("middle")
+        self.add_zone("end", is_end=True)
+        self.connect("start", "middle")
+        self.connect("middle", "end")
+
+        simulation = self.make_simulation(2)
+        assignments = {
+            1: ["start", "middle", "end"],
+            2: ["start", "middle", "end"],
+        }
+
+        self.assertEqual(
+            simulation._evaluate_assignment(assignments),
+            (3, 5),
+        )
+        self.assertEqual(
+            simulation.graph.zones["start"].occupants,
+            {1, 2},
+        )
+
     def test_step_after_completion_does_not_advance_turn_count(self) -> None:
         self.add_zone("start", is_start=True, is_end=True)
 
