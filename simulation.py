@@ -22,7 +22,19 @@ class DroneSimulation:
         end: str,
         scheduler: TurnScheduler,
     ) -> None:
-        """Create the simulation and its initial drone fleet."""
+        """Initialize the network, routes, and drone fleet.
+
+        Args:
+            graph: Graph containing the map zones and connections.
+            drone_count: Number of drones to route through the network.
+            start: Name of the starting zone.
+            end: Name of the destination zone.
+            scheduler: Scheduler that applies movement rules.
+
+        Raises:
+            ValueError: If the drone count is not strictly positive.
+            SimulationError: If no valid route can be found.
+        """
         if drone_count <= 0:
             raise ValueError("drone_count must be a positive integer")
 
@@ -59,7 +71,15 @@ class DroneSimulation:
     def _distribute_routes(
         self, routes: list[list[str]], drone_count: int
     ) -> dict[int, list[str]]:
-        """Assign routes, then refine them against the real turn scheduler."""
+        """Assign a route to each drone, then refine the distribution.
+
+        Args:
+            routes: Candidate routes found by the pathfinder.
+            drone_count: Number of drones to assign routes to.
+
+        Returns:
+            Dictionary mapping each drone identifier to its assigned route.
+        """
         zone_load: dict[str, int] = {}
         link_load: dict[tuple[str, str], int] = {}
         assignments: dict[int, list[str]] = {}
@@ -96,12 +116,19 @@ class DroneSimulation:
         assignments: dict[int, list[str]],
         routes: list[list[str]],
     ) -> dict[int, list[str]]:
-        """Improve the fleet makespan using coordinate descent.
+        """Reduce the fleet completion time through local optimization.
 
-        Every candidate is evaluated by running a private copy of the actual
-        scheduler. Starting from the previous heuristic assignment and only
-        accepting a strictly better score guarantees that this refinement
-        cannot make the measured schedule worse.
+        Each candidate assignment is evaluated using copies of the actual
+        graph and scheduler. A change is kept only if it strictly improves
+        the fleet score.
+
+        Args:
+            assignments: Initial route assignment for each drone.
+            routes: List of available candidate routes.
+
+        Returns:
+            An assignment that scores at least as well as the initial
+            assignment in the simulation.
         """
         best_assignments = {
             drone_id: list(route)
@@ -143,7 +170,16 @@ class DroneSimulation:
     def _evaluate_assignment(
         self, assignments: dict[int, list[str]]
     ) -> tuple[int, int]:
-        """Return (fleet completion turn, sum of individual arrival turns)."""
+        """Simulate a route assignment and calculate its delivery score.
+
+        Args:
+            assignments: Selected route for each drone.
+
+        Returns:
+            A tuple containing the final drone delivery turn and the sum
+            of individual arrival turns. A penalty is returned if the
+            simulation stalls or exceeds the internal turn limit.
+        """
         graph, scheduler = deepcopy((self._graph, self._scheduler))
         drones = [
             Drone(
@@ -179,7 +215,14 @@ class DroneSimulation:
         return (turn_count, sum(completion_times.values()))
 
     def _route_cost(self, route: list[str]) -> int:
-        """Calculate the movement cost of entering each route zone."""
+        """Calculate the total entry cost of the zones along a route.
+
+        Args:
+            route: Ordered sequence of zone names, including the start.
+
+        Returns:
+            Sum of the movement costs for all zones after the start.
+        """
         return sum(
             self._graph.zones[zone_name].movement_cost
             for zone_name in route[1:]
@@ -191,7 +234,16 @@ class DroneSimulation:
         zone_load: dict[str, int],
         link_load: dict[tuple[str, str], int],
     ) -> tuple[int, int]:
-        """Estimate the maximum and cumulative queue delays for a route."""
+        """Estimate waiting time caused by zone and connection load.
+
+        Args:
+            route: Route whose load must be estimated.
+            zone_load: Number of drones already assigned to each zone.
+            link_load: Number of drones already assigned to each connection.
+
+        Returns:
+            Tuple containing the estimated maximum delay and total delay.
+        """
         max_delay = 0
         total_delay = 0
 
@@ -233,7 +285,15 @@ class DroneSimulation:
         return all(drone.delivered for drone in self._drones)
 
     def step(self) -> list[str]:
-        """Advance the simulation by one turn and return its movements."""
+        """Advance the simulation by one turn.
+
+        Returns:
+            List of movements completed during the turn.
+
+        Raises:
+            SimulationError: If no movement is possible while drones
+                are still undelivered.
+        """
         if self.is_complete:
             return []
 
@@ -255,7 +315,15 @@ class DroneSimulation:
         return movements
 
     def run(self) -> list[list[str]]:
-        """Advance turns until all drones are delivered or progress stops."""
+        """Run turns until the entire fleet has been delivered.
+
+        Returns:
+            List of movement lists, with one entry for each executed turn.
+
+        Raises:
+            SimulationError: If the simulation can no longer make progress
+                while some drones remain undelivered.
+        """
         turns: list[list[str]] = []
         while not self.is_complete:
             turns.append(self.step())

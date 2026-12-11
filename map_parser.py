@@ -25,7 +25,19 @@ class MapParser:
     """Parse and validate the textual zone-network format."""
 
     def parse_file(self, file_path: Path) -> tuple[int, ZoneGraph, str, str]:
-        """Return drone count, graph, start-zone name, and end-zone name."""
+        """Read a map file and build its corresponding graph.
+
+        Args:
+            file_path: Path to the map file to parse.
+
+        Returns:
+            A tuple containing the drone count, graph, start-zone name,
+            and end-zone name.
+
+        Raises:
+            MapParsingError: If the file cannot be read or contains a
+                missing, invalid, or conflicting declaration.
+        """
         try:
             lines = file_path.read_text(encoding="utf-8").splitlines()
         except OSError as error:
@@ -158,7 +170,20 @@ class MapParser:
         line_number: int,
         allowed: set[str],
     ) -> dict[str, str]:
-        """Parse a bracketed list of supported key-value attributes."""
+        """Parse the attributes declared inside brackets.
+
+        Args:
+            raw_attributes: Raw bracketed content, or None.
+            line_number: Line number used in error messages.
+            allowed: Set of permitted attribute names.
+
+        Returns:
+            Dictionary mapping each attribute name to its text value.
+
+        Raises:
+            MapParsingError: If the syntax is malformed, an attribute is
+                unsupported, or an attribute is declared more than once.
+        """
         if raw_attributes is None or not raw_attributes.strip():
             return {}
 
@@ -189,7 +214,19 @@ class MapParser:
     def _positive_integer(
         self, value: str, attribute: str, line_number: int
     ) -> int:
-        """Convert a capacity attribute to a positive integer."""
+        """Convert an attribute value to a strictly positive integer.
+
+        Args:
+            value: Text value to convert.
+            attribute: Attribute name used in the error message.
+            line_number: Line number of the declaration.
+
+        Returns:
+            The converted capacity value.
+
+        Raises:
+            MapParsingError: If the value is not a positive integer.
+        """
         if not value.isdigit() or int(value) <= 0:
             message = f"{attribute} must be a positive integer"
             raise MapParsingError(line_number, message)

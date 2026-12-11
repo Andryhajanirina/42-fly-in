@@ -19,7 +19,19 @@ class TurnScheduler:
         drones: list[Drone],
         routes: dict[int, list[str]],
     ) -> list[str]:
-        """Advance in-transit drones and schedule valid route movements."""
+        """Schedule one turn of drone movements while enforcing capacities.
+
+        Args:
+            drones: Drones currently participating in the simulation.
+            routes: Route assigned to each drone identifier.
+
+        Returns:
+            List of movements completed during this turn.
+
+        Raises:
+            ValueError: If a drone has no valid assigned route.
+            RuntimeError: If a transit state is inconsistent.
+        """
         movements: list[str] = []
         arrived = self._complete_transits(drones, movements)
 
@@ -129,7 +141,18 @@ class TurnScheduler:
     def _complete_transits(
         self, drones: list[Drone], movements: list[str]
     ) -> set[int]:
-        """Complete restricted crossings and return newly arrived drones."""
+        """Complete restricted-zone transits whose travel time has elapsed.
+
+        Args:
+            drones: Drones whose transit states must be checked.
+            movements: Turn movement list, updated when drones arrive.
+
+        Returns:
+            Set of identifiers for drones that have just arrived.
+
+        Raises:
+            RuntimeError: If a drone in transit has no destination.
+        """
         arrived: set[int] = set()
         for drone in sorted(drones, key=lambda item: item.drone_id):
             if drone.transit_connection is None:

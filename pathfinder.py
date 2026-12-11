@@ -16,13 +16,39 @@ class PathFinder:
         self._graph = graph
 
     def find_route(self, start: str, end: str) -> list[str]:
-        """Return the lowest-cost route, preferring priority zones on ties."""
+        """Return the best route between two zones.
+
+        Args:
+            start: Name of the starting zone.
+            end: Name of the destination zone.
+
+        Returns:
+            The minimum-cost path. Priority zones break ties between paths
+            with equal cost.
+
+        Raises:
+            ValueError: If a zone is unknown, blocked, or unreachable.
+        """
         return self.find_routes(start, end, max_routes=1)[0]
 
     def find_routes(
         self, start: str, end: str, max_routes: int = 8
     ) -> list[list[str]]:
-        """Return up to max_routes shortest simple paths in stable order."""
+        """Find multiple simple routes ordered by cost.
+
+        Args:
+            start: Name of the starting zone.
+            end: Name of the destination zone.
+            max_routes: Maximum number of routes to return.
+
+        Returns:
+            A list of distinct paths, each represented by an ordered list
+            of zone names.
+
+        Raises:
+            ValueError: If max_routes is invalid, a zone is unknown or
+                blocked, or no path exists.
+        """
         if max_routes <= 0:
             raise ValueError("max_routes must be a positive integer")
         if start not in self._graph.zones:
