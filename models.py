@@ -41,7 +41,8 @@ class Zone:
             incoming: Nombre de drones qui souhaitent entrer dans la zone.
 
         Returns:
-            True si la capacité suffit ou si la zone est le départ ou l'arrivée.
+            True si la capacité suffit, ou si la zone est le départ
+            ou l'arrivée.
         """
         return self.is_start or self.is_end or (
             len(self.occupants) + incoming <= self.max_drones
