@@ -25,7 +25,19 @@ class MapParser:
     """Parse and validate the textual zone-network format."""
 
     def parse_file(self, file_path: Path) -> tuple[int, ZoneGraph, str, str]:
-        """Return drone count, graph, start-zone name, and end-zone name."""
+        """Lit une carte et construit le graphe correspondant.
+
+        Args:
+            file_path: Chemin du fichier de carte à analyser.
+
+        Returns:
+            Un tuple contenant le nombre de drones, le graphe, le nom du
+            départ et le nom de l'arrivée.
+
+        Raises:
+            MapParsingError: Si le fichier est illisible ou contient une
+                déclaration absente, invalide ou contradictoire.
+        """
         try:
             lines = file_path.read_text(encoding="utf-8").splitlines()
         except OSError as error:
@@ -158,7 +170,20 @@ class MapParser:
         line_number: int,
         allowed: set[str],
     ) -> dict[str, str]:
-        """Parse a bracketed list of supported key-value attributes."""
+        """Analyse les attributs déclarés entre crochets.
+
+        Args:
+            raw_attributes: Contenu brut entre crochets, ou None.
+            line_number: Numéro de ligne utilisé dans les messages d'erreur.
+            allowed: Ensemble des noms d'attributs autorisés.
+
+        Returns:
+            Dictionnaire associant chaque nom d'attribut à sa valeur texte.
+
+        Raises:
+            MapParsingError: Si la syntaxe est mal formée, si un attribut
+                n'est pas autorisé ou s'il est déclaré plusieurs fois.
+        """
         if raw_attributes is None or not raw_attributes.strip():
             return {}
 
@@ -189,7 +214,19 @@ class MapParser:
     def _positive_integer(
         self, value: str, attribute: str, line_number: int
     ) -> int:
-        """Convert a capacity attribute to a positive integer."""
+        """Convertit une valeur d'attribut en entier strictement positif.
+
+        Args:
+            value: Valeur texte à convertir.
+            attribute: Nom de l'attribut, utilisé dans le message d'erreur.
+            line_number: Numéro de ligne de la déclaration.
+
+        Returns:
+            La capacité convertie en entier.
+
+        Raises:
+            MapParsingError: Si la valeur n'est pas un entier positif.
+        """
         if not value.isdigit() or int(value) <= 0:
             message = f"{attribute} must be a positive integer"
             raise MapParsingError(line_number, message)
