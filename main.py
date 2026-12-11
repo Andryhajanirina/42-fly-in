@@ -19,7 +19,9 @@ class FlyInApplication:
     def __init__(self) -> None:
         """Initialise les options acceptées par la ligne de commande."""
         self._parser = argparse.ArgumentParser(
-            description="Simule le déplacement de drones dans un réseau de zones."
+            description=(
+                "Simule le déplacement de drones dans un réseau de zones."
+            ),
         )
         self._parser.add_argument(
             "map_file",
