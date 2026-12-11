@@ -1,4 +1,4 @@
-"""Command-line entry point for the Fly-in simulation."""
+"""Point d'entrée en ligne de commande de la simulation Fly-in."""
 
 from __future__ import annotations
 
@@ -10,36 +10,55 @@ from exceptions import MapParsingError, SimulationError
 from map_parser import MapParser
 from scheduler import TurnScheduler
 from simulation import DroneSimulation
+from visualizer import TerminalVisualizer
 
 
 class FlyInApplication:
-    """Configure and launch the application."""
+    """Configure et exécute l'application en mode terminal ou graphique."""
 
     def __init__(self) -> None:
-        """Create the command-line argument parser."""
+        """Initialise les options acceptées par la ligne de commande."""
         self._parser = argparse.ArgumentParser(
-            description="Simulate drones travelling through a zone network."
+            description="Simule le déplacement de drones dans un réseau de zones."
         )
         self._parser.add_argument(
             "map_file",
             type=Path,
-            help="Path to the map file to simulate.",
+            help="Chemin vers le fichier de carte à simuler.",
         )
         self._parser.add_argument(
             "--gui",
             action="store_true",
-            help="Display the simulation in an animated Pygame window.",
+            help="Affiche la simulation animée dans une fenêtre Pygame.",
         )
 
     def _create_simulation(self, map_file: Path) -> DroneSimulation:
-        """Parse a map and create a fresh simulation instance."""
+        """Charge une carte et construit une nouvelle simulation.
+
+        Args:
+            map_file: Chemin du fichier décrivant le réseau de zones.
+
+        Returns:
+            Une simulation initialisée avec la flotte et l'ordonnanceur.
+
+        Raises:
+            MapParsingError: Si le fichier est absent ou sa syntaxe invalide.
+            SimulationError: Si aucun itinéraire exploitable ne peut être créé.
+        """
         drone_count, graph, start, end = MapParser().parse_file(map_file)
         return DroneSimulation(
             graph, drone_count, start, end, TurnScheduler(graph)
         )
 
     def run(self, arguments: list[str] | None = None) -> int:
-        """Run the application and return its exit status."""
+        """Exécute le mode demandé et renvoie le code de sortie.
+
+        Args:
+            arguments: Arguments CLI facultatifs. None utilise sys.argv.
+
+        Returns:
+            0 si l'exécution réussit, 1 si une erreur survient.
+        """
         parsed = self._parser.parse_args(arguments)
 
         try:
@@ -52,8 +71,14 @@ class FlyInApplication:
                 )
             else:
                 simulation = self._create_simulation(parsed.map_file)
+                visualizer = TerminalVisualizer()
                 for movements in simulation.run():
-                    print(" ".join(movements))
+                    if movements:
+                        print(
+                            visualizer.render_turn(
+                                simulation.turn_count, movements
+                            )
+                        )
         except (
             MapParsingError,
             SimulationError,
@@ -67,7 +92,11 @@ class FlyInApplication:
 
 
 def main() -> int:
-    """Start the command-line application."""
+    """Démarre l'application.
+
+    Returns:
+        Le code de sortie de l'application.
+    """
     return FlyInApplication().run()
 
 
