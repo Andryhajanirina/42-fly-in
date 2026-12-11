@@ -219,7 +219,7 @@ Pour mesurer le nombre de tours d'une carte sans afficher les mouvements :
 
 ```bash
 output=$(make -s run ARGS="maps/challenger/01_the_impossible_dream.txt")
-printf '%s\\n' "$output" | awk 'NF { turns++ } END { print turns + 0 }'
+printf '%s\n' "$output" | awk 'NF { turns++ } END { print turns + 0 }'
 ```
 
 ## 12. Résultats de référence des cartes fournies
