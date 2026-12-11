@@ -1,0 +1,65 @@
+name: Routing regression checks
+
+on:
+  push:
+    branches:
+      - perf/challenger-route-optimizer
+  pull_request:
+    branches:
+      - feat/pygame-visualization
+
+jobs:
+  quality-and-benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install development dependencies
+        run: make install
+
+      - name: Run lint
+        run: make lint
+
+      - name: Run strict lint
+        run: make lint-strict
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Benchmark all maps without regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          check_map() {
+            local map_file="$1"
+            local maximum_turns="$2"
+            local output
+            local turns
+
+            output="$(timeout 60s make -s run ARGS="$map_file")"
+            turns="$(printf '%s\\n' "$output" | sed '/^[[:space:]]*$/d' | wc -l | tr -d ' ')'
+            echo "$map_file: $turns turns (maximum: $maximum_turns)"
+
+            if [ "$turns" -gt "$maximum_turns" ]; then
+              echo "Regression or target failure: $map_file"
+              exit 1
+            fi
+          }
+
+          check_map maps/easy/01_linear_path.txt 4
+          check_map maps/easy/02_simple_fork.txt 4
+          check_map maps/easy/03_basic_capacity.txt 4
+          check_map maps/medium/01_dead_end_trap.txt 8
+          check_map maps/medium/02_circular_loop.txt 15
+          check_map maps/medium/03_priority_puzzle.txt 7
+          check_map maps/hard/01_maze_nightmare.txt 13
+          check_map maps/hard/02_capacity_hell.txt 16
+          check_map maps/hard/03_ultimate_challenge.txt 27
+          check_map maps/challenger/01_the_impossible_dream.txt 44
