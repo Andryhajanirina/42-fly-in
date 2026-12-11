@@ -27,13 +27,13 @@ class ZoneGraph:
         return tuple(self._connections.values())
 
     def add_zone(self, zone: Zone) -> None:
-        """Ajoute une zone au graphe.
+        """Add a zone to the graph.
 
         Args:
-            zone: Zone à enregistrer.
+            zone: Zone to register.
 
         Raises:
-            ValueError: Si une zone portant déjà ce nom existe.
+            ValueError: If a zone with the same name already exists.
         """
         if zone.name in self._zones:
             raise ValueError(f"Duplicate zone: {zone.name}")
@@ -41,14 +41,14 @@ class ZoneGraph:
         self._adjacency[zone.name]
 
     def add_connection(self, connection: Connection) -> None:
-        """Ajoute une connexion bidirectionnelle entre deux zones.
+        """Add a bidirectional connection between two zones.
 
         Args:
-            connection: Connexion à enregistrer.
+            connection: Connection to register.
 
         Raises:
-            ValueError: Si une extrémité est inconnue ou si la connexion
-                existe déjà, quel que soit l'ordre de ses extrémités.
+            ValueError: If either endpoint is unknown or the connection
+                already exists, regardless of endpoint order.
         """
         if connection.first not in self._zones:
             raise ValueError(f"Unknown zone: {connection.first}")
@@ -65,33 +65,33 @@ class ZoneGraph:
         self._adjacency[connection.second].add(connection.first)
 
     def neighbors(self, zone_name: str) -> tuple[str, ...]:
-        """Renvoie les noms des zones voisines, dans l'ordre alphabétique.
+        """Return the names of a zone's neighbors in alphabetical order.
 
         Args:
-            zone_name: Nom de la zone dont les voisins sont recherchés.
+            zone_name: Name of the zone whose neighbors are requested.
 
         Returns:
-            Un tuple contenant les noms des zones adjacentes.
+            A tuple containing the names of adjacent zones.
 
         Raises:
-            KeyError: Si le nom de zone n'existe pas dans le graphe.
+            KeyError: If the zone name is not present in the graph.
         """
         if zone_name not in self._zones:
             raise KeyError(f"Unknown zone: {zone_name}")
         return tuple(sorted(self._adjacency[zone_name]))
 
     def get_connection(self, first: str, second: str) -> Connection:
-        """Renvoie la connexion entre deux zones.
+        """Return the connection between two zones.
 
         Args:
-            first: Nom de la première zone.
-            second: Nom de la seconde zone.
+            first: Name of the first zone.
+            second: Name of the second zone.
 
         Returns:
-            La connexion qui relie les deux zones.
+            The connection linking the two zones.
 
         Raises:
-            KeyError: Si aucune connexion ne relie ces deux zones.
+            KeyError: If no connection links the specified zones.
         """
         key = (min(first, second), max(first, second))
         try:
