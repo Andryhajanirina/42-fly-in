@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 from graph import ZoneGraph
 from models import Drone
 from pathfinder import PathFinder
@@ -57,7 +59,7 @@ class DroneSimulation:
     def _distribute_routes(
         self, routes: list[list[str]], drone_count: int
     ) -> dict[int, list[str]]:
-        """Assign routes by minimizing estimated resource queue delays."""
+        """Assign routes, then refine them against the real turn scheduler."""
         zone_load: dict[str, int] = {}
         link_load: dict[tuple[str, str], int] = {}
         assignments: dict[int, list[str]] = {}
@@ -87,7 +89,94 @@ class DroneSimulation:
                 key = (min(first, second), max(first, second))
                 link_load[key] = link_load.get(key, 0) + 1
 
-        return assignments
+        return self._optimize_routes(assignments, routes)
+
+    def _optimize_routes(
+        self,
+        assignments: dict[int, list[str]],
+        routes: list[list[str]],
+    ) -> dict[int, list[str]]:
+        """Improve the fleet makespan using coordinate descent.
+
+        Every candidate is evaluated by running a private copy of the actual
+        scheduler. Starting from the previous heuristic assignment and only
+        accepting a strictly better score guarantees that this refinement
+        cannot make the measured schedule worse.
+        """
+        best_assignments = {
+            drone_id: list(route)
+            for drone_id, route in assignments.items()
+        }
+        best_score = self._evaluate_assignment(best_assignments)
+
+        # A second pass catches improvements made possible by earlier moves.
+        for _ in range(2):
+            pass_improved = False
+            for drone_id in range(1, self._drone_count + 1):
+                drone_best_route = best_assignments[drone_id]
+                drone_best_score = best_score
+
+                for route in routes:
+                    if route == drone_best_route:
+                        continue
+                    candidate = {
+                        number: list(assigned_route)
+                        for number, assigned_route
+                        in best_assignments.items()
+                    }
+                    candidate[drone_id] = list(route)
+                    score = self._evaluate_assignment(candidate)
+                    if score < drone_best_score:
+                        drone_best_route = list(route)
+                        drone_best_score = score
+
+                if drone_best_score < best_score:
+                    best_assignments[drone_id] = drone_best_route
+                    best_score = drone_best_score
+                    pass_improved = True
+
+            if not pass_improved:
+                break
+
+        return best_assignments
+
+    def _evaluate_assignment(
+        self, assignments: dict[int, list[str]]
+    ) -> tuple[int, int]:
+        """Return (fleet completion turn, sum of individual arrival turns)."""
+        graph, scheduler = deepcopy((self._graph, self._scheduler))
+        drones = [
+            Drone(
+                drone_id=number,
+                current_zone=self._start,
+                delivered=self._start == self._end,
+            )
+            for number in range(1, self._drone_count + 1)
+        ]
+        graph.zones[self._start].occupants.update(
+            drone.drone_id for drone in drones
+        )
+
+        completion_times = {
+            drone.drone_id: 0 for drone in drones if drone.delivered
+        }
+        turn_count = 0
+        max_turns = 1000
+
+        while not all(drone.delivered for drone in drones):
+            movements = scheduler.schedule_turn(drones, assignments)
+            if not movements:
+                return (max_turns + 1, max_turns * self._drone_count)
+
+            turn_count += 1
+            for drone in drones:
+                if drone.delivered and drone.drone_id not in completion_times:
+                    completion_times[drone.drone_id] = turn_count
+
+            if turn_count >= max_turns:
+                return (max_turns + 1, max_turns * self._drone_count)
+
+        return (turn_count, sum(completion_times.values()))
 
     def _route_cost(self, route: list[str]) -> int:
         """Calculate the movement cost of entering each route zone."""
