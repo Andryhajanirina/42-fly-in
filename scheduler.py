@@ -19,18 +19,18 @@ class TurnScheduler:
         drones: list[Drone],
         routes: dict[int, list[str]],
     ) -> list[str]:
-        """Exécute un tour de déplacements en respectant les capacités.
+        """Schedule one turn of drone movements while enforcing capacities.
 
         Args:
-            drones: Drones présents dans la simulation.
-            routes: Itinéraire attribué à chaque identifiant de drone.
+            drones: Drones currently participating in the simulation.
+            routes: Route assigned to each drone identifier.
 
         Returns:
-            Liste des déplacements réalisés pendant ce tour.
+            List of movements completed during this turn.
 
         Raises:
-            ValueError: Si un drone ne possède pas d'itinéraire valide.
-            RuntimeError: Si l'état d'un transit est incohérent.
+            ValueError: If a drone has no valid assigned route.
+            RuntimeError: If a transit state is inconsistent.
         """
         movements: list[str] = []
         arrived = self._complete_transits(drones, movements)
@@ -141,17 +141,17 @@ class TurnScheduler:
     def _complete_transits(
         self, drones: list[Drone], movements: list[str]
     ) -> set[int]:
-        """Termine les transits arrivés à échéance.
+        """Complete restricted-zone transits whose travel time has elapsed.
 
         Args:
-            drones: Drones dont l'état de transit doit être vérifié.
-            movements: Liste des déplacements du tour, complétée à l'arrivée.
+            drones: Drones whose transit states must be checked.
+            movements: Turn movement list, updated when drones arrive.
 
         Returns:
-            Ensemble des identifiants des drones qui viennent d'arriver.
+            Set of identifiers for drones that have just arrived.
 
         Raises:
-            RuntimeError: Si un drone en transit n'a pas de destination.
+            RuntimeError: If a drone in transit has no destination.
         """
         arrived: set[int] = set()
         for drone in sorted(drones, key=lambda item: item.drone_id):
