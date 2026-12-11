@@ -72,12 +72,12 @@ class FlyInApplication:
             else:
                 simulation = self._create_simulation(parsed.map_file)
                 visualizer = TerminalVisualizer()
-                for movements in simulation.run():
+                for turn_number, movements in enumerate(
+                    simulation.run(), start=1
+                ):
                     if movements:
                         print(
-                            visualizer.render_turn(
-                                simulation.turn_count, movements
-                            )
+                            visualizer.render_turn(turn_number, movements)
                         )
         except (
             MapParsingError,
