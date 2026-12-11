@@ -78,7 +78,8 @@ class DroneSimulation:
             drone_count: Nombre de drones à répartir.
 
         Returns:
-            Dictionnaire associant chaque identifiant de drone à son itinéraire.
+            Dictionnaire associant chaque identifiant de drone à son
+            itinéraire.
         """
         zone_load: dict[str, int] = {}
         link_load: dict[tuple[str, str], int] = {}
