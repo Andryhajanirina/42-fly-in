@@ -27,14 +27,29 @@ class ZoneGraph:
         return tuple(self._connections.values())
 
     def add_zone(self, zone: Zone) -> None:
-        """Register a uniquely named zone."""
+        """Ajoute une zone au graphe.
+
+        Args:
+            zone: Zone à enregistrer.
+
+        Raises:
+            ValueError: Si une zone portant déjà ce nom existe.
+        """
         if zone.name in self._zones:
             raise ValueError(f"Duplicate zone: {zone.name}")
         self._zones[zone.name] = zone
         self._adjacency[zone.name]
 
     def add_connection(self, connection: Connection) -> None:
-        """Register a bidirectional edge between existing zones."""
+        """Ajoute une connexion bidirectionnelle entre deux zones.
+
+        Args:
+            connection: Connexion à enregistrer.
+
+        Raises:
+            ValueError: Si une extrémité est inconnue ou si la connexion
+                existe déjà, quel que soit l'ordre de ses extrémités.
+        """
         if connection.first not in self._zones:
             raise ValueError(f"Unknown zone: {connection.first}")
         if connection.second not in self._zones:
@@ -50,13 +65,34 @@ class ZoneGraph:
         self._adjacency[connection.second].add(connection.first)
 
     def neighbors(self, zone_name: str) -> tuple[str, ...]:
-        """Return adjacent zone names."""
+        """Renvoie les noms des zones voisines, dans l'ordre alphabétique.
+
+        Args:
+            zone_name: Nom de la zone dont les voisins sont recherchés.
+
+        Returns:
+            Un tuple contenant les noms des zones adjacentes.
+
+        Raises:
+            KeyError: Si le nom de zone n'existe pas dans le graphe.
+        """
         if zone_name not in self._zones:
             raise KeyError(f"Unknown zone: {zone_name}")
         return tuple(sorted(self._adjacency[zone_name]))
 
     def get_connection(self, first: str, second: str) -> Connection:
-        """Return the edge joining two zones."""
+        """Renvoie la connexion entre deux zones.
+
+        Args:
+            first: Nom de la première zone.
+            second: Nom de la seconde zone.
+
+        Returns:
+            La connexion qui relie les deux zones.
+
+        Raises:
+            KeyError: Si aucune connexion ne relie ces deux zones.
+        """
         key = (min(first, second), max(first, second))
         try:
             return self._connections[key]
