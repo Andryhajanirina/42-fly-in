@@ -13,11 +13,11 @@ class PygameVisualizer:
     """Display a simulation map and animate its drones turn by turn."""
 
     def __init__(self, width: int = 1600, height: int = 1000) -> None:
-        """Configure les dimensions initiales de la fenêtre graphique.
+        """Configure the initial dimensions of the graphical window.
 
         Args:
-            width: Largeur initiale de la fenêtre, en pixels.
-            height: Hauteur initiale de la fenêtre, en pixels.
+            width: Initial window width in pixels.
+            height: Initial window height in pixels.
         """
         self._width = width
         self._height = height
@@ -28,14 +28,14 @@ class PygameVisualizer:
     def run(
         self, simulation_factory: Callable[[], DroneSimulation]
     ) -> None:
-        """Ouvre l'interface Pygame et exécute sa boucle d'événements.
+        """Open the Pygame interface and run its event loop.
 
         Args:
-            simulation_factory: Fonction qui crée une nouvelle simulation.
-                Elle est rappelée lorsque l'utilisateur réinitialise la carte.
+            simulation_factory: Callable that creates a new simulation.
+                It is called again when the user resets the map.
 
         Raises:
-            RuntimeError: Si Pygame n'est pas installé dans l'environnement.
+            RuntimeError: If Pygame is not installed in the environment.
         """
         try:
             import pygame
